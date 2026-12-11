@@ -1,0 +1,74 @@
+# 설계 프로그램 값 양식: 타겟 렌즈 (lensrestore 설계 확인용)
+# ← 채움: 값은 비어 있습니다. 쓰시는 렌즈의 설계 프로그램 값을 적습니다 (값을 적지 않은 항목은 비교하지 않음).
+# 설계 프로그램 (Zemax, CODE V) 이 계산한 값을 적으면, 프로그램이 설계 파일에서 계산한 값과 항목마다 비교해 일치 / 불일치를 알려 줍니다.
+# 설계 단계 (화면의 '설계 파일 읽기', 전체 실행의 첫 단계) 가 이 파일을 읽어 비교하고, 확인표 맨 위와 실행 기록에 보입니다.
+# 설계 확인만 따로 볼 때: python -m lensrestore design 폴더/designs/target.zmx --reference 폴더/reference/target.yaml
+# 파일을 제대로 읽었는지 확인하는 유일한 방법이라 꼭 준비해 주십시오. 있는 항목만 적어도 됩니다 (비교하는 값마다 판정이 한 줄씩 나옴, 빈 값은 적지 않은 것으로 봄).
+# 값은 단위 없이 숫자만 씁니다. 모르는 이름이나 숫자가 아닌 값이 있으면 무엇이 틀렸는지 알리고 멈춥니다.
+#
+# 값을 뽑을 때 맞출 조건: 설계 파일과 같은 파장과 가중치, 같은 상면 위치 (다시 초점을 맞추지 않은 상태), 같은 화각 정의.
+# 비네팅 계수를 쓰는 설계는 계수를 유효 반지름 (조리개) 으로 바꾼 상태의 값 (이 프로그램도 그렇게 바꿔 계산합니다).
+
+program: "설계 프로그램 이름과 보고서 이름"   # 자유롭게 (기록용)
+
+# 1차 특성 (Zemax: Prescription Data 의 일반 항목, CODE V: FIR 출력)
+efl_mm:                    # 초점거리 (mm)
+fno:                       # 근축 F수 (= 초점거리 / 입사동공 지름)
+working_fno:               # 유효 F수 (축 위 실제 가장자리 광선 기준, Zemax 의 Working F/#)
+epd_mm:                    # 입사동공 지름 (mm)
+total_track_mm:            # 전체 길이: 첫 면 ~ 상면 (mm)
+lens_track_mm:             # 렌즈 길이 (TTL): 첫 렌즈면 ~ 상면 (mm). 첫 면인 조리개와 첫 렌즈면 사이가 떨어져 있으면 전체 길이와 다름
+bfl_mm:                    # 뒤초점거리: 마지막 면 ~ 근축 초점 (mm)
+image_height_mm:           # 가장 큰 화각의 실제 주광선 상 높이 (mm). 위 목록의 근축 상 높이 (Paraxial Image Height) 가 아님: 왜곡 해석의 Real Height
+half_field_deg:            # 가장 큰 반화각 (도): 설계 파일의 화각 값
+
+distortion_reference: image_plane   # 왜곡의 기준 초점거리: image_plane (아주 작은 화각의 주광선으로 구한 값, 기본) 또는 efl (근축 초점거리)
+
+# 화각별 값. 화각은 rel (실제 상 높이의 비: 설계 파일의 가장 큰 화각의 상 높이 = 1), angle_deg (화각, 도), image_height_mm (상 높이) 가운데 하나로 지정.
+# 설계 프로그램의 상대 화각 (Zemax 의 Hy 처럼 화각의 비) 은 rel 이 아닙니다: 화각으로 뽑은 값은 angle_deg 로 적습니다.
+fields:
+  - rel: 0.3
+    distortion_pct:            # 왜곡 (%): 100 x (실제 상 높이 - f tan(화각)) / (f tan(화각))
+    ri:                        # 주변 광량비 (0 ~ 1; 퍼센트로 쓰려면 ri 대신 ri_pct)
+    cra_deg:                   # 주광선 각도 (도): 상면에서 주광선과 광축 사이
+    lateral_colour_um:         # 배율 색수차 (µm): 가장 짧은 파장 - 가장 긴 파장의 주광선 상 높이
+    mtf:                           # 회절 MTF (다색), '주파수 (lp/mm): [T, S]' 꼴, 예: '60: [T 값, S 값]'
+      60:
+      120:
+  - rel: 0.5
+    distortion_pct:
+    ri:
+    cra_deg:
+    lateral_colour_um:
+    mtf:
+      60:
+      120:
+  - rel: 0.7
+    distortion_pct:
+    ri:
+    cra_deg:
+    lateral_colour_um:
+    mtf:
+      60:
+      120:
+  - rel: 0.9
+    distortion_pct:
+    ri:
+    cra_deg:
+    lateral_colour_um:
+    mtf:
+      60:
+      120:
+  - rel: 1.0
+    distortion_pct:
+    ri:
+    cra_deg:
+    lateral_colour_um:
+    mtf:
+      60:
+      120:
+
+# 허용 오차를 바꾸려면 (적지 않으면 기본값): efl_pct 0.1, fno_pct 0.5, track_mm 0.01, image_height_pct 0.1, half_field_deg 0.05,
+# distortion_pp 0.1, ri_pp 1, cra_deg 0.2, lateral_colour_um 0.2, mtf 0.02
+# tolerances:
+#   mtf: 0.03

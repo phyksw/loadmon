@@ -1,0 +1,1009 @@
+{
+ "schema": "chart_zoo.layout/1",
+ "chart_id": "noise_chart",
+ "split": "check_set",
+ "family": "random_noise",
+ "title": "Random-noise patches",
+ "params": {
+  "roi_points": "noise21",
+  "side_px": 64,
+  "cell_px": 1.0,
+  "kinds": [
+   "bernoulli",
+   "white"
+  ],
+  "seed": 7,
+  "window_px": 128
+ },
+ "params_sha256": "504d13bb2d09fe398032fb2f50c132c1552b881d321b8ad5364d6ce2dfb1a297",
+ "frame": {
+  "aspect": "4000:3000",
+  "half_width": 0.8,
+  "half_height": 0.6,
+  "px_cu_nominal": 0.0004,
+  "sensor": "example_sensor",
+  "sensor_config": "configs/sensors/example.yaml"
+ },
+ "coords": {
+  "unit": "cu = half diagonal of the active area (sensor aspect)",
+  "origin": "chart centre = optical axis",
+  "x": "right",
+  "y": "down (upright read-out image)",
+  "angles": "deg, 0 = +x, positive = clockwise on screen; azimuth = atan2(y, x)",
+  "px_nominal": "1 nominal native pixel = px_cu_nominal cu (sensor half diagonal in px = 1 cu)"
+ },
+ "levels": {
+  "paper": 0.8,
+  "ink": 0.2
+ },
+ "background": "paper (the chart plane beyond the active area is paper too)",
+ "field_mapping": "planar chart at infinity, perpendicular to the optical axis: (u, v) = T_c * R(roll) * ((x, y) - offset) are the gnomonic coordinates (l/n, m/n) of the incoming ray (lensrestore.engine.optrender convention, upright read-out frame); field angle = atan(T_c * rho), azimuth = atan2(v, u); T_c = tan(theta_corner of the nominal design, G 0.540 um chief ray at the sensor corner) * (1 + overfill).  The unit's real chief rays (distortion, lateral colour, tilt, shift, defocus breathing) then place the point on the sensor (lensrestore.engine.optrender renderer).",
+ "elements": [
+  {
+   "id": 0,
+   "type": "noise_patch",
+   "center": [
+    0.0,
+    0.0
+   ],
+   "side": 0.0256,
+   "cell": 0.0004,
+   "n": 64,
+   "kind": "bernoulli",
+   "seed": 7,
+   "patch_id": 0,
+   "bbox": [
+    -0.0128,
+    -0.0128,
+    0.0128,
+    0.0128
+   ],
+   "pattern": "axis-aligned n x n cells, cell (i, j) covers [x0 + i cell, x0 + (i+1) cell) x [y0 + j cell, ...), x0 = center - side/2; values = lensrestore.engine.data.chart_zoo.noise_values(seed, patch_id, n, kind, ink, paper)[j, i]"
+  },
+  {
+   "id": 1,
+   "type": "noise_patch",
+   "center": [
+    0.27716386,
+    0.11480503
+   ],
+   "side": 0.0256,
+   "cell": 0.0004,
+   "n": 64,
+   "kind": "white",
+   "seed": 7,
+   "patch_id": 1,
+   "bbox": [
+    0.26436386,
+    0.10200503,
+    0.28996386,
+    0.12760503
+   ],
+   "pattern": "axis-aligned n x n cells, cell (i, j) covers [x0 + i cell, x0 + (i+1) cell) x [y0 + j cell, ...), x0 = center - side/2; values = lensrestore.engine.data.chart_zoo.noise_values(seed, patch_id, n, kind, ink, paper)[j, i]"
+  },
+  {
+   "id": 2,
+   "type": "noise_patch",
+   "center": [
+    -0.11480503,
+    0.27716386
+   ],
+   "side": 0.0256,
+   "cell": 0.0004,
+   "n": 64,
+   "kind": "bernoulli",
+   "seed": 7,
+   "patch_id": 2,
+   "bbox": [
+    -0.12760503,
+    0.26436386,
+    -0.10200503,
+    0.28996386
+   ],
+   "pattern": "axis-aligned n x n cells, cell (i, j) covers [x0 + i cell, x0 + (i+1) cell) x [y0 + j cell, ...), x0 = center - side/2; values = lensrestore.engine.data.chart_zoo.noise_values(seed, patch_id, n, kind, ink, paper)[j, i]"
+  },
+  {
+   "id": 3,
+   "type": "noise_patch",
+   "center": [
+    -0.27716386,
+    -0.11480503
+   ],
+   "side": 0.0256,
+   "cell": 0.0004,
+   "n": 64,
+   "kind": "white",
+   "seed": 7,
+   "patch_id": 3,
+   "bbox": [
+    -0.28996386,
+    -0.12760503,
+    -0.26436386,
+    -0.10200503
+   ],
+   "pattern": "axis-aligned n x n cells, cell (i, j) covers [x0 + i cell, x0 + (i+1) cell) x [y0 + j cell, ...), x0 = center - side/2; values = lensrestore.engine.data.chart_zoo.noise_values(seed, patch_id, n, kind, ink, paper)[j, i]"
+  },
+  {
+   "id": 4,
+   "type": "noise_patch",
+   "center": [
+    0.11480503,
+    -0.27716386
+   ],
+   "side": 0.0256,
+   "cell": 0.0004,
+   "n": 64,
+   "kind": "bernoulli",
+   "seed": 7,
+   "patch_id": 4,
+   "bbox": [
+    0.10200503,
+    -0.28996386,
+    0.12760503,
+    -0.26436386
+   ],
+   "pattern": "axis-aligned n x n cells, cell (i, j) covers [x0 + i cell, x0 + (i+1) cell) x [y0 + j cell, ...), x0 = center - side/2; values = lensrestore.engine.data.chart_zoo.noise_values(seed, patch_id, n, kind, ink, paper)[j, i]"
+  },
+  {
+   "id": 5,
+   "type": "noise_patch",
+   "center": [
+    0.275,
+    0.476313972
+   ],
+   "side": 0.0256,
+   "cell": 0.0004,
+   "n": 64,
+   "kind": "white",
+   "seed": 7,
+   "patch_id": 5,
+   "bbox": [
+    0.2622,
+    0.463513972,
+    0.2878,
+    0.489113972
+   ],
+   "pattern": "axis-aligned n x n cells, cell (i, j) covers [x0 + i cell, x0 + (i+1) cell) x [y0 + j cell, ...), x0 = center - side/2; values = lensrestore.engine.data.chart_zoo.noise_values(seed, patch_id, n, kind, ink, paper)[j, i]"
+  },
+  {
+   "id": 6,
+   "type": "noise_patch",
+   "center": [
+    -0.275,
+    0.476313972
+   ],
+   "side": 0.0256,
+   "cell": 0.0004,
+   "n": 64,
+   "kind": "bernoulli",
+   "seed": 7,
+   "patch_id": 6,
+   "bbox": [
+    -0.2878,
+    0.463513972,
+    -0.2622,
+    0.489113972
+   ],
+   "pattern": "axis-aligned n x n cells, cell (i, j) covers [x0 + i cell, x0 + (i+1) cell) x [y0 + j cell, ...), x0 = center - side/2; values = lensrestore.engine.data.chart_zoo.noise_values(seed, patch_id, n, kind, ink, paper)[j, i]"
+  },
+  {
+   "id": 7,
+   "type": "noise_patch",
+   "center": [
+    -0.275,
+    -0.476313972
+   ],
+   "side": 0.0256,
+   "cell": 0.0004,
+   "n": 64,
+   "kind": "white",
+   "seed": 7,
+   "patch_id": 7,
+   "bbox": [
+    -0.2878,
+    -0.489113972,
+    -0.2622,
+    -0.463513972
+   ],
+   "pattern": "axis-aligned n x n cells, cell (i, j) covers [x0 + i cell, x0 + (i+1) cell) x [y0 + j cell, ...), x0 = center - side/2; values = lensrestore.engine.data.chart_zoo.noise_values(seed, patch_id, n, kind, ink, paper)[j, i]"
+  },
+  {
+   "id": 8,
+   "type": "noise_patch",
+   "center": [
+    0.275,
+    -0.476313972
+   ],
+   "side": 0.0256,
+   "cell": 0.0004,
+   "n": 64,
+   "kind": "bernoulli",
+   "seed": 7,
+   "patch_id": 8,
+   "bbox": [
+    0.2622,
+    -0.489113972,
+    0.2878,
+    -0.463513972
+   ],
+   "pattern": "axis-aligned n x n cells, cell (i, j) covers [x0 + i cell, x0 + (i+1) cell) x [y0 + j cell, ...), x0 = center - side/2; values = lensrestore.engine.data.chart_zoo.noise_values(seed, patch_id, n, kind, ink, paper)[j, i]"
+  },
+  {
+   "id": 9,
+   "type": "noise_patch",
+   "center": [
+    0.704769466,
+    0.256515107
+   ],
+   "side": 0.0256,
+   "cell": 0.0004,
+   "n": 64,
+   "kind": "white",
+   "seed": 7,
+   "patch_id": 9,
+   "bbox": [
+    0.691969466,
+    0.243715107,
+    0.717569466,
+    0.269315107
+   ],
+   "pattern": "axis-aligned n x n cells, cell (i, j) covers [x0 + i cell, x0 + (i+1) cell) x [y0 + j cell, ...), x0 = center - side/2; values = lensrestore.engine.data.chart_zoo.noise_values(seed, patch_id, n, kind, ink, paper)[j, i]"
+  },
+  {
+   "id": 10,
+   "type": "noise_patch",
+   "center": [
+    -0.704769466,
+    0.256515107
+   ],
+   "side": 0.0256,
+   "cell": 0.0004,
+   "n": 64,
+   "kind": "bernoulli",
+   "seed": 7,
+   "patch_id": 10,
+   "bbox": [
+    -0.717569466,
+    0.243715107,
+    -0.691969466,
+    0.269315107
+   ],
+   "pattern": "axis-aligned n x n cells, cell (i, j) covers [x0 + i cell, x0 + (i+1) cell) x [y0 + j cell, ...), x0 = center - side/2; values = lensrestore.engine.data.chart_zoo.noise_values(seed, patch_id, n, kind, ink, paper)[j, i]"
+  },
+  {
+   "id": 11,
+   "type": "noise_patch",
+   "center": [
+    -0.704769466,
+    -0.256515107
+   ],
+   "side": 0.0256,
+   "cell": 0.0004,
+   "n": 64,
+   "kind": "white",
+   "seed": 7,
+   "patch_id": 11,
+   "bbox": [
+    -0.717569466,
+    -0.269315107,
+    -0.691969466,
+    -0.243715107
+   ],
+   "pattern": "axis-aligned n x n cells, cell (i, j) covers [x0 + i cell, x0 + (i+1) cell) x [y0 + j cell, ...), x0 = center - side/2; values = lensrestore.engine.data.chart_zoo.noise_values(seed, patch_id, n, kind, ink, paper)[j, i]"
+  },
+  {
+   "id": 12,
+   "type": "noise_patch",
+   "center": [
+    0.704769466,
+    -0.256515107
+   ],
+   "side": 0.0256,
+   "cell": 0.0004,
+   "n": 64,
+   "kind": "bernoulli",
+   "seed": 7,
+   "patch_id": 12,
+   "bbox": [
+    0.691969466,
+    -0.269315107,
+    0.717569466,
+    -0.243715107
+   ],
+   "pattern": "axis-aligned n x n cells, cell (i, j) covers [x0 + i cell, x0 + (i+1) cell) x [y0 + j cell, ...), x0 = center - side/2; values = lensrestore.engine.data.chart_zoo.noise_values(seed, patch_id, n, kind, ink, paper)[j, i]"
+  },
+  {
+   "id": 13,
+   "type": "noise_patch",
+   "center": [
+    0.752,
+    0.564
+   ],
+   "side": 0.0256,
+   "cell": 0.0004,
+   "n": 64,
+   "kind": "white",
+   "seed": 7,
+   "patch_id": 13,
+   "bbox": [
+    0.7392,
+    0.5512,
+    0.7648,
+    0.5768
+   ],
+   "pattern": "axis-aligned n x n cells, cell (i, j) covers [x0 + i cell, x0 + (i+1) cell) x [y0 + j cell, ...), x0 = center - side/2; values = lensrestore.engine.data.chart_zoo.noise_values(seed, patch_id, n, kind, ink, paper)[j, i]"
+  },
+  {
+   "id": 14,
+   "type": "noise_patch",
+   "center": [
+    -0.752,
+    0.564
+   ],
+   "side": 0.0256,
+   "cell": 0.0004,
+   "n": 64,
+   "kind": "bernoulli",
+   "seed": 7,
+   "patch_id": 14,
+   "bbox": [
+    -0.7648,
+    0.5512,
+    -0.7392,
+    0.5768
+   ],
+   "pattern": "axis-aligned n x n cells, cell (i, j) covers [x0 + i cell, x0 + (i+1) cell) x [y0 + j cell, ...), x0 = center - side/2; values = lensrestore.engine.data.chart_zoo.noise_values(seed, patch_id, n, kind, ink, paper)[j, i]"
+  },
+  {
+   "id": 15,
+   "type": "noise_patch",
+   "center": [
+    -0.752,
+    -0.564
+   ],
+   "side": 0.0256,
+   "cell": 0.0004,
+   "n": 64,
+   "kind": "white",
+   "seed": 7,
+   "patch_id": 15,
+   "bbox": [
+    -0.7648,
+    -0.5768,
+    -0.7392,
+    -0.5512
+   ],
+   "pattern": "axis-aligned n x n cells, cell (i, j) covers [x0 + i cell, x0 + (i+1) cell) x [y0 + j cell, ...), x0 = center - side/2; values = lensrestore.engine.data.chart_zoo.noise_values(seed, patch_id, n, kind, ink, paper)[j, i]"
+  },
+  {
+   "id": 16,
+   "type": "noise_patch",
+   "center": [
+    0.752,
+    -0.564
+   ],
+   "side": 0.0256,
+   "cell": 0.0004,
+   "n": 64,
+   "kind": "bernoulli",
+   "seed": 7,
+   "patch_id": 16,
+   "bbox": [
+    0.7392,
+    -0.5768,
+    0.7648,
+    -0.5512
+   ],
+   "pattern": "axis-aligned n x n cells, cell (i, j) covers [x0 + i cell, x0 + (i+1) cell) x [y0 + j cell, ...), x0 = center - side/2; values = lensrestore.engine.data.chart_zoo.noise_values(seed, patch_id, n, kind, ink, paper)[j, i]"
+  },
+  {
+   "id": 17,
+   "type": "noise_patch",
+   "center": [
+    0.74,
+    -0.27
+   ],
+   "side": 0.0256,
+   "cell": 0.0004,
+   "n": 64,
+   "kind": "white",
+   "seed": 7,
+   "patch_id": 17,
+   "bbox": [
+    0.7272,
+    -0.2828,
+    0.7528,
+    -0.2572
+   ],
+   "pattern": "axis-aligned n x n cells, cell (i, j) covers [x0 + i cell, x0 + (i+1) cell) x [y0 + j cell, ...), x0 = center - side/2; values = lensrestore.engine.data.chart_zoo.noise_values(seed, patch_id, n, kind, ink, paper)[j, i]"
+  },
+  {
+   "id": 18,
+   "type": "noise_patch",
+   "center": [
+    -0.74,
+    0.27
+   ],
+   "side": 0.0256,
+   "cell": 0.0004,
+   "n": 64,
+   "kind": "bernoulli",
+   "seed": 7,
+   "patch_id": 18,
+   "bbox": [
+    -0.7528,
+    0.2572,
+    -0.7272,
+    0.2828
+   ],
+   "pattern": "axis-aligned n x n cells, cell (i, j) covers [x0 + i cell, x0 + (i+1) cell) x [y0 + j cell, ...), x0 = center - side/2; values = lensrestore.engine.data.chart_zoo.noise_values(seed, patch_id, n, kind, ink, paper)[j, i]"
+  },
+  {
+   "id": 19,
+   "type": "noise_patch",
+   "center": [
+    -0.2,
+    -0.55
+   ],
+   "side": 0.0256,
+   "cell": 0.0004,
+   "n": 64,
+   "kind": "white",
+   "seed": 7,
+   "patch_id": 19,
+   "bbox": [
+    -0.2128,
+    -0.5628,
+    -0.1872,
+    -0.5372
+   ],
+   "pattern": "axis-aligned n x n cells, cell (i, j) covers [x0 + i cell, x0 + (i+1) cell) x [y0 + j cell, ...), x0 = center - side/2; values = lensrestore.engine.data.chart_zoo.noise_values(seed, patch_id, n, kind, ink, paper)[j, i]"
+  },
+  {
+   "id": 20,
+   "type": "noise_patch",
+   "center": [
+    0.2,
+    0.55
+   ],
+   "side": 0.0256,
+   "cell": 0.0004,
+   "n": 64,
+   "kind": "bernoulli",
+   "seed": 7,
+   "patch_id": 20,
+   "bbox": [
+    0.1872,
+    0.5372,
+    0.2128,
+    0.5628
+   ],
+   "pattern": "axis-aligned n x n cells, cell (i, j) covers [x0 + i cell, x0 + (i+1) cell) x [y0 + j cell, ...), x0 = center - side/2; values = lensrestore.engine.data.chart_zoo.noise_values(seed, patch_id, n, kind, ink, paper)[j, i]"
+  }
+ ],
+ "lattices": [],
+ "rois": [
+  {
+   "roi_id": "roi_00",
+   "kind": "noise_bernoulli",
+   "element_ids": [
+    0
+   ],
+   "lattice_refs": [],
+   "center": [
+    0.0,
+    0.0
+   ],
+   "rho": 0.0,
+   "azimuth_deg": 0.0,
+   "half_extent": [
+    0.0128,
+    0.0128
+   ],
+   "window_px": 128,
+   "field_point": null,
+   "measures": [
+    "psf_nonblind",
+    "mtf_white_spectrum"
+   ]
+  },
+  {
+   "roi_id": "roi_01",
+   "kind": "noise_white",
+   "element_ids": [
+    1
+   ],
+   "lattice_refs": [],
+   "center": [
+    0.27716386,
+    0.11480503
+   ],
+   "rho": 0.3,
+   "azimuth_deg": 22.5,
+   "half_extent": [
+    0.0128,
+    0.0128
+   ],
+   "window_px": 128,
+   "field_point": null,
+   "measures": [
+    "psf_nonblind",
+    "mtf_white_spectrum"
+   ]
+  },
+  {
+   "roi_id": "roi_02",
+   "kind": "noise_bernoulli",
+   "element_ids": [
+    2
+   ],
+   "lattice_refs": [],
+   "center": [
+    -0.11480503,
+    0.27716386
+   ],
+   "rho": 0.3,
+   "azimuth_deg": 112.5,
+   "half_extent": [
+    0.0128,
+    0.0128
+   ],
+   "window_px": 128,
+   "field_point": null,
+   "measures": [
+    "psf_nonblind",
+    "mtf_white_spectrum"
+   ]
+  },
+  {
+   "roi_id": "roi_03",
+   "kind": "noise_white",
+   "element_ids": [
+    3
+   ],
+   "lattice_refs": [],
+   "center": [
+    -0.27716386,
+    -0.11480503
+   ],
+   "rho": 0.3,
+   "azimuth_deg": -157.5,
+   "half_extent": [
+    0.0128,
+    0.0128
+   ],
+   "window_px": 128,
+   "field_point": null,
+   "measures": [
+    "psf_nonblind",
+    "mtf_white_spectrum"
+   ]
+  },
+  {
+   "roi_id": "roi_04",
+   "kind": "noise_bernoulli",
+   "element_ids": [
+    4
+   ],
+   "lattice_refs": [],
+   "center": [
+    0.11480503,
+    -0.27716386
+   ],
+   "rho": 0.3,
+   "azimuth_deg": -67.5,
+   "half_extent": [
+    0.0128,
+    0.0128
+   ],
+   "window_px": 128,
+   "field_point": null,
+   "measures": [
+    "psf_nonblind",
+    "mtf_white_spectrum"
+   ]
+  },
+  {
+   "roi_id": "roi_05",
+   "kind": "noise_white",
+   "element_ids": [
+    5
+   ],
+   "lattice_refs": [],
+   "center": [
+    0.275,
+    0.476313972
+   ],
+   "rho": 0.55,
+   "azimuth_deg": 60.0,
+   "half_extent": [
+    0.0128,
+    0.0128
+   ],
+   "window_px": 128,
+   "field_point": null,
+   "measures": [
+    "psf_nonblind",
+    "mtf_white_spectrum"
+   ]
+  },
+  {
+   "roi_id": "roi_06",
+   "kind": "noise_bernoulli",
+   "element_ids": [
+    6
+   ],
+   "lattice_refs": [],
+   "center": [
+    -0.275,
+    0.476313972
+   ],
+   "rho": 0.55,
+   "azimuth_deg": 120.0,
+   "half_extent": [
+    0.0128,
+    0.0128
+   ],
+   "window_px": 128,
+   "field_point": null,
+   "measures": [
+    "psf_nonblind",
+    "mtf_white_spectrum"
+   ]
+  },
+  {
+   "roi_id": "roi_07",
+   "kind": "noise_white",
+   "element_ids": [
+    7
+   ],
+   "lattice_refs": [],
+   "center": [
+    -0.275,
+    -0.476313972
+   ],
+   "rho": 0.55,
+   "azimuth_deg": -120.0,
+   "half_extent": [
+    0.0128,
+    0.0128
+   ],
+   "window_px": 128,
+   "field_point": null,
+   "measures": [
+    "psf_nonblind",
+    "mtf_white_spectrum"
+   ]
+  },
+  {
+   "roi_id": "roi_08",
+   "kind": "noise_bernoulli",
+   "element_ids": [
+    8
+   ],
+   "lattice_refs": [],
+   "center": [
+    0.275,
+    -0.476313972
+   ],
+   "rho": 0.55,
+   "azimuth_deg": -60.0,
+   "half_extent": [
+    0.0128,
+    0.0128
+   ],
+   "window_px": 128,
+   "field_point": null,
+   "measures": [
+    "psf_nonblind",
+    "mtf_white_spectrum"
+   ]
+  },
+  {
+   "roi_id": "roi_09",
+   "kind": "noise_white",
+   "element_ids": [
+    9
+   ],
+   "lattice_refs": [],
+   "center": [
+    0.704769466,
+    0.256515107
+   ],
+   "rho": 0.75,
+   "azimuth_deg": 20.0,
+   "half_extent": [
+    0.0128,
+    0.0128
+   ],
+   "window_px": 128,
+   "field_point": null,
+   "measures": [
+    "psf_nonblind",
+    "mtf_white_spectrum"
+   ]
+  },
+  {
+   "roi_id": "roi_10",
+   "kind": "noise_bernoulli",
+   "element_ids": [
+    10
+   ],
+   "lattice_refs": [],
+   "center": [
+    -0.704769466,
+    0.256515107
+   ],
+   "rho": 0.75,
+   "azimuth_deg": 160.0,
+   "half_extent": [
+    0.0128,
+    0.0128
+   ],
+   "window_px": 128,
+   "field_point": null,
+   "measures": [
+    "psf_nonblind",
+    "mtf_white_spectrum"
+   ]
+  },
+  {
+   "roi_id": "roi_11",
+   "kind": "noise_white",
+   "element_ids": [
+    11
+   ],
+   "lattice_refs": [],
+   "center": [
+    -0.704769466,
+    -0.256515107
+   ],
+   "rho": 0.75,
+   "azimuth_deg": -160.0,
+   "half_extent": [
+    0.0128,
+    0.0128
+   ],
+   "window_px": 128,
+   "field_point": null,
+   "measures": [
+    "psf_nonblind",
+    "mtf_white_spectrum"
+   ]
+  },
+  {
+   "roi_id": "roi_12",
+   "kind": "noise_bernoulli",
+   "element_ids": [
+    12
+   ],
+   "lattice_refs": [],
+   "center": [
+    0.704769466,
+    -0.256515107
+   ],
+   "rho": 0.75,
+   "azimuth_deg": -20.0,
+   "half_extent": [
+    0.0128,
+    0.0128
+   ],
+   "window_px": 128,
+   "field_point": null,
+   "measures": [
+    "psf_nonblind",
+    "mtf_white_spectrum"
+   ]
+  },
+  {
+   "roi_id": "roi_13",
+   "kind": "noise_white",
+   "element_ids": [
+    13
+   ],
+   "lattice_refs": [],
+   "center": [
+    0.752,
+    0.564
+   ],
+   "rho": 0.94,
+   "azimuth_deg": 36.869897646,
+   "half_extent": [
+    0.0128,
+    0.0128
+   ],
+   "window_px": 128,
+   "field_point": null,
+   "measures": [
+    "psf_nonblind",
+    "mtf_white_spectrum"
+   ]
+  },
+  {
+   "roi_id": "roi_14",
+   "kind": "noise_bernoulli",
+   "element_ids": [
+    14
+   ],
+   "lattice_refs": [],
+   "center": [
+    -0.752,
+    0.564
+   ],
+   "rho": 0.94,
+   "azimuth_deg": 143.130102354,
+   "half_extent": [
+    0.0128,
+    0.0128
+   ],
+   "window_px": 128,
+   "field_point": null,
+   "measures": [
+    "psf_nonblind",
+    "mtf_white_spectrum"
+   ]
+  },
+  {
+   "roi_id": "roi_15",
+   "kind": "noise_white",
+   "element_ids": [
+    15
+   ],
+   "lattice_refs": [],
+   "center": [
+    -0.752,
+    -0.564
+   ],
+   "rho": 0.94,
+   "azimuth_deg": -143.130102354,
+   "half_extent": [
+    0.0128,
+    0.0128
+   ],
+   "window_px": 128,
+   "field_point": null,
+   "measures": [
+    "psf_nonblind",
+    "mtf_white_spectrum"
+   ]
+  },
+  {
+   "roi_id": "roi_16",
+   "kind": "noise_bernoulli",
+   "element_ids": [
+    16
+   ],
+   "lattice_refs": [],
+   "center": [
+    0.752,
+    -0.564
+   ],
+   "rho": 0.94,
+   "azimuth_deg": -36.869897646,
+   "half_extent": [
+    0.0128,
+    0.0128
+   ],
+   "window_px": 128,
+   "field_point": null,
+   "measures": [
+    "psf_nonblind",
+    "mtf_white_spectrum"
+   ]
+  },
+  {
+   "roi_id": "roi_17",
+   "kind": "noise_white",
+   "element_ids": [
+    17
+   ],
+   "lattice_refs": [],
+   "center": [
+    0.74,
+    -0.27
+   ],
+   "rho": 0.787718224,
+   "azimuth_deg": -20.045249425,
+   "half_extent": [
+    0.0128,
+    0.0128
+   ],
+   "window_px": 128,
+   "field_point": null,
+   "measures": [
+    "psf_nonblind",
+    "mtf_white_spectrum"
+   ]
+  },
+  {
+   "roi_id": "roi_18",
+   "kind": "noise_bernoulli",
+   "element_ids": [
+    18
+   ],
+   "lattice_refs": [],
+   "center": [
+    -0.74,
+    0.27
+   ],
+   "rho": 0.787718224,
+   "azimuth_deg": 159.954750575,
+   "half_extent": [
+    0.0128,
+    0.0128
+   ],
+   "window_px": 128,
+   "field_point": null,
+   "measures": [
+    "psf_nonblind",
+    "mtf_white_spectrum"
+   ]
+  },
+  {
+   "roi_id": "roi_19",
+   "kind": "noise_white",
+   "element_ids": [
+    19
+   ],
+   "lattice_refs": [],
+   "center": [
+    -0.2,
+    -0.55
+   ],
+   "rho": 0.585234996,
+   "azimuth_deg": -109.983106522,
+   "half_extent": [
+    0.0128,
+    0.0128
+   ],
+   "window_px": 128,
+   "field_point": null,
+   "measures": [
+    "psf_nonblind",
+    "mtf_white_spectrum"
+   ]
+  },
+  {
+   "roi_id": "roi_20",
+   "kind": "noise_bernoulli",
+   "element_ids": [
+    20
+   ],
+   "lattice_refs": [],
+   "center": [
+    0.2,
+    0.55
+   ],
+   "rho": 0.585234996,
+   "azimuth_deg": 70.016893478,
+   "half_extent": [
+    0.0128,
+    0.0128
+   ],
+   "window_px": 128,
+   "field_point": null,
+   "measures": [
+    "psf_nonblind",
+    "mtf_white_spectrum"
+   ]
+  }
+ ],
+ "summary": {
+  "n_elements": 21,
+  "n_lattices": 0,
+  "n_rois": 21,
+  "by_type": {
+   "noise_patch": 21
+  },
+  "roi_rho_min": 0.0,
+  "roi_rho_max": 0.94,
+  "roi_window_px": [
+   128
+  ]
+ },
+ "generator": {
+  "module": "lensrestore.engine.data.chart_zoo",
+  "version": 1,
+  "source": "configs/charts/zoo.yaml"
+ }
+}

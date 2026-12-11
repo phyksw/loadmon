@@ -1,0 +1,60 @@
+# 설계 프로그램 값 양식: 슬림 렌즈 (항목 설명은 target.yaml 과 같음)
+# ← 채움: 값은 비어 있습니다. 쓰시는 렌즈의 설계 프로그램 값을 적습니다 (값을 적지 않은 항목은 비교하지 않음).
+# 설계 단계 (화면의 '설계 파일 읽기', 전체 실행의 첫 단계) 가 이 파일을 읽어 비교하고, 확인표 맨 위와 실행 기록에 보입니다.
+# 설계 확인만 따로 볼 때: python -m lensrestore design 폴더/designs/slim.seq --reference 폴더/reference/slim.yaml
+
+program: "설계 프로그램 이름과 보고서 이름"
+
+efl_mm:
+fno:
+working_fno:
+epd_mm:
+total_track_mm:
+lens_track_mm:
+bfl_mm:
+image_height_mm:
+half_field_deg:
+
+distortion_reference: image_plane
+
+fields:
+  - rel: 0.3
+    distortion_pct:
+    ri:
+    cra_deg:
+    lateral_colour_um:
+    mtf:
+      60:
+      120:
+  - rel: 0.5
+    distortion_pct:
+    ri:
+    cra_deg:
+    lateral_colour_um:
+    mtf:
+      60:
+      120:
+  - rel: 0.7
+    distortion_pct:
+    ri:
+    cra_deg:
+    lateral_colour_um:
+    mtf:
+      60:
+      120:
+  - rel: 0.9
+    distortion_pct:
+    ri:
+    cra_deg:
+    lateral_colour_um:
+    mtf:
+      60:
+      120:
+  - rel: 1.0
+    distortion_pct:
+    ri:
+    cra_deg:
+    lateral_colour_um:
+    mtf:
+      60:
+      120:

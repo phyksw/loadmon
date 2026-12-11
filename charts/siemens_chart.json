@@ -1,0 +1,934 @@
+{
+ "schema": "chart_zoo.layout/1",
+ "chart_id": "siemens_chart",
+ "split": "check_set",
+ "family": "siemens_star",
+ "title": "Siemens stars",
+ "params": {
+  "roi_points": "star19",
+  "radius_px": 72,
+  "n_cycles": 36,
+  "profile": "sine",
+  "window_px": 192
+ },
+ "params_sha256": "2a954fa01d2f438a0d1cfd2a1fdfe06b3f6ddbb0337a279fa260af937bbeb78e",
+ "frame": {
+  "aspect": "4000:3000",
+  "half_width": 0.8,
+  "half_height": 0.6,
+  "px_cu_nominal": 0.0004,
+  "sensor": "example_sensor",
+  "sensor_config": "configs/sensors/example.yaml"
+ },
+ "coords": {
+  "unit": "cu = half diagonal of the active area (sensor aspect)",
+  "origin": "chart centre = optical axis",
+  "x": "right",
+  "y": "down (upright read-out image)",
+  "angles": "deg, 0 = +x, positive = clockwise on screen; azimuth = atan2(y, x)",
+  "px_nominal": "1 nominal native pixel = px_cu_nominal cu (sensor half diagonal in px = 1 cu)"
+ },
+ "levels": {
+  "paper": 0.8,
+  "ink": 0.2
+ },
+ "background": "paper (the chart plane beyond the active area is paper too)",
+ "field_mapping": "planar chart at infinity, perpendicular to the optical axis: (u, v) = T_c * R(roll) * ((x, y) - offset) are the gnomonic coordinates (l/n, m/n) of the incoming ray (lensrestore.engine.optrender convention, upright read-out frame); field angle = atan(T_c * rho), azimuth = atan2(v, u); T_c = tan(theta_corner of the nominal design, G 0.540 um chief ray at the sensor corner) * (1 + overfill).  The unit's real chief rays (distortion, lateral colour, tilt, shift, defocus breathing) then place the point on the sensor (lensrestore.engine.optrender renderer).",
+ "elements": [
+  {
+   "id": 0,
+   "type": "star",
+   "center": [
+    0.0,
+    0.0
+   ],
+   "radius": 0.0288,
+   "r_in": 0.004583662,
+   "n_cycles": 36,
+   "profile": "sine",
+   "bbox": [
+    -0.0288,
+    -0.0288,
+    0.0288,
+    0.0288
+   ],
+   "pattern": "I = mid + amp cos(n phi) for r_in <= r <= radius (mid = (ink + paper)/2, amp = (paper - ink)/2), mid for r < r_in, paper outside; local frequency n / (2 pi r) cycles per cu"
+  },
+  {
+   "id": 1,
+   "type": "star",
+   "center": [
+    0.393923101,
+    0.069459271
+   ],
+   "radius": 0.0288,
+   "r_in": 0.004583662,
+   "n_cycles": 36,
+   "profile": "sine",
+   "bbox": [
+    0.365123101,
+    0.040659271,
+    0.422723101,
+    0.098259271
+   ],
+   "pattern": "I = mid + amp cos(n phi) for r_in <= r <= radius (mid = (ink + paper)/2, amp = (paper - ink)/2), mid for r < r_in, paper outside; local frequency n / (2 pi r) cycles per cu"
+  },
+  {
+   "id": 2,
+   "type": "star",
+   "center": [
+    0.136808057,
+    0.375877048
+   ],
+   "radius": 0.0288,
+   "r_in": 0.004583662,
+   "n_cycles": 36,
+   "profile": "sine",
+   "bbox": [
+    0.108008057,
+    0.347077048,
+    0.165608057,
+    0.404677048
+   ],
+   "pattern": "I = mid + amp cos(n phi) for r_in <= r <= radius (mid = (ink + paper)/2, amp = (paper - ink)/2), mid for r < r_in, paper outside; local frequency n / (2 pi r) cycles per cu"
+  },
+  {
+   "id": 3,
+   "type": "star",
+   "center": [
+    -0.136808057,
+    0.375877048
+   ],
+   "radius": 0.0288,
+   "r_in": 0.004583662,
+   "n_cycles": 36,
+   "profile": "sine",
+   "bbox": [
+    -0.165608057,
+    0.347077048,
+    -0.108008057,
+    0.404677048
+   ],
+   "pattern": "I = mid + amp cos(n phi) for r_in <= r <= radius (mid = (ink + paper)/2, amp = (paper - ink)/2), mid for r < r_in, paper outside; local frequency n / (2 pi r) cycles per cu"
+  },
+  {
+   "id": 4,
+   "type": "star",
+   "center": [
+    -0.393923101,
+    -0.069459271
+   ],
+   "radius": 0.0288,
+   "r_in": 0.004583662,
+   "n_cycles": 36,
+   "profile": "sine",
+   "bbox": [
+    -0.422723101,
+    -0.098259271,
+    -0.365123101,
+    -0.040659271
+   ],
+   "pattern": "I = mid + amp cos(n phi) for r_in <= r <= radius (mid = (ink + paper)/2, amp = (paper - ink)/2), mid for r < r_in, paper outside; local frequency n / (2 pi r) cycles per cu"
+  },
+  {
+   "id": 5,
+   "type": "star",
+   "center": [
+    -0.136808057,
+    -0.375877048
+   ],
+   "radius": 0.0288,
+   "r_in": 0.004583662,
+   "n_cycles": 36,
+   "profile": "sine",
+   "bbox": [
+    -0.165608057,
+    -0.404677048,
+    -0.108008057,
+    -0.347077048
+   ],
+   "pattern": "I = mid + amp cos(n phi) for r_in <= r <= radius (mid = (ink + paper)/2, amp = (paper - ink)/2), mid for r < r_in, paper outside; local frequency n / (2 pi r) cycles per cu"
+  },
+  {
+   "id": 6,
+   "type": "star",
+   "center": [
+    0.136808057,
+    -0.375877048
+   ],
+   "radius": 0.0288,
+   "r_in": 0.004583662,
+   "n_cycles": 36,
+   "profile": "sine",
+   "bbox": [
+    0.108008057,
+    -0.404677048,
+    0.165608057,
+    -0.347077048
+   ],
+   "pattern": "I = mid + amp cos(n phi) for r_in <= r <= radius (mid = (ink + paper)/2, amp = (paper - ink)/2), mid for r < r_in, paper outside; local frequency n / (2 pi r) cycles per cu"
+  },
+  {
+   "id": 7,
+   "type": "star",
+   "center": [
+    0.676578687,
+    0.246254503
+   ],
+   "radius": 0.0288,
+   "r_in": 0.004583662,
+   "n_cycles": 36,
+   "profile": "sine",
+   "bbox": [
+    0.647778687,
+    0.217454503,
+    0.705378687,
+    0.275054503
+   ],
+   "pattern": "I = mid + amp cos(n phi) for r_in <= r <= radius (mid = (ink + paper)/2, amp = (paper - ink)/2), mid for r < r_in, paper outside; local frequency n / (2 pi r) cycles per cu"
+  },
+  {
+   "id": 8,
+   "type": "star",
+   "center": [
+    -0.676578687,
+    0.246254503
+   ],
+   "radius": 0.0288,
+   "r_in": 0.004583662,
+   "n_cycles": 36,
+   "profile": "sine",
+   "bbox": [
+    -0.705378687,
+    0.217454503,
+    -0.647778687,
+    0.275054503
+   ],
+   "pattern": "I = mid + amp cos(n phi) for r_in <= r <= radius (mid = (ink + paper)/2, amp = (paper - ink)/2), mid for r < r_in, paper outside; local frequency n / (2 pi r) cycles per cu"
+  },
+  {
+   "id": 9,
+   "type": "star",
+   "center": [
+    -0.676578687,
+    -0.246254503
+   ],
+   "radius": 0.0288,
+   "r_in": 0.004583662,
+   "n_cycles": 36,
+   "profile": "sine",
+   "bbox": [
+    -0.705378687,
+    -0.275054503,
+    -0.647778687,
+    -0.217454503
+   ],
+   "pattern": "I = mid + amp cos(n phi) for r_in <= r <= radius (mid = (ink + paper)/2, amp = (paper - ink)/2), mid for r < r_in, paper outside; local frequency n / (2 pi r) cycles per cu"
+  },
+  {
+   "id": 10,
+   "type": "star",
+   "center": [
+    0.676578687,
+    -0.246254503
+   ],
+   "radius": 0.0288,
+   "r_in": 0.004583662,
+   "n_cycles": 36,
+   "profile": "sine",
+   "bbox": [
+    0.647778687,
+    -0.275054503,
+    0.705378687,
+    -0.217454503
+   ],
+   "pattern": "I = mid + amp cos(n phi) for r_in <= r <= radius (mid = (ink + paper)/2, amp = (paper - ink)/2), mid for r < r_in, paper outside; local frequency n / (2 pi r) cycles per cu"
+  },
+  {
+   "id": 11,
+   "type": "star",
+   "center": [
+    0.728,
+    0.546
+   ],
+   "radius": 0.0288,
+   "r_in": 0.004583662,
+   "n_cycles": 36,
+   "profile": "sine",
+   "bbox": [
+    0.6992,
+    0.5172,
+    0.7568,
+    0.5748
+   ],
+   "pattern": "I = mid + amp cos(n phi) for r_in <= r <= radius (mid = (ink + paper)/2, amp = (paper - ink)/2), mid for r < r_in, paper outside; local frequency n / (2 pi r) cycles per cu"
+  },
+  {
+   "id": 12,
+   "type": "star",
+   "center": [
+    -0.728,
+    0.546
+   ],
+   "radius": 0.0288,
+   "r_in": 0.004583662,
+   "n_cycles": 36,
+   "profile": "sine",
+   "bbox": [
+    -0.7568,
+    0.5172,
+    -0.6992,
+    0.5748
+   ],
+   "pattern": "I = mid + amp cos(n phi) for r_in <= r <= radius (mid = (ink + paper)/2, amp = (paper - ink)/2), mid for r < r_in, paper outside; local frequency n / (2 pi r) cycles per cu"
+  },
+  {
+   "id": 13,
+   "type": "star",
+   "center": [
+    -0.728,
+    -0.546
+   ],
+   "radius": 0.0288,
+   "r_in": 0.004583662,
+   "n_cycles": 36,
+   "profile": "sine",
+   "bbox": [
+    -0.7568,
+    -0.5748,
+    -0.6992,
+    -0.5172
+   ],
+   "pattern": "I = mid + amp cos(n phi) for r_in <= r <= radius (mid = (ink + paper)/2, amp = (paper - ink)/2), mid for r < r_in, paper outside; local frequency n / (2 pi r) cycles per cu"
+  },
+  {
+   "id": 14,
+   "type": "star",
+   "center": [
+    0.728,
+    -0.546
+   ],
+   "radius": 0.0288,
+   "r_in": 0.004583662,
+   "n_cycles": 36,
+   "profile": "sine",
+   "bbox": [
+    0.6992,
+    -0.5748,
+    0.7568,
+    -0.5172
+   ],
+   "pattern": "I = mid + amp cos(n phi) for r_in <= r <= radius (mid = (ink + paper)/2, amp = (paper - ink)/2), mid for r < r_in, paper outside; local frequency n / (2 pi r) cycles per cu"
+  },
+  {
+   "id": 15,
+   "type": "star",
+   "center": [
+    0.3,
+    -0.5
+   ],
+   "radius": 0.0288,
+   "r_in": 0.004583662,
+   "n_cycles": 36,
+   "profile": "sine",
+   "bbox": [
+    0.2712,
+    -0.5288,
+    0.3288,
+    -0.4712
+   ],
+   "pattern": "I = mid + amp cos(n phi) for r_in <= r <= radius (mid = (ink + paper)/2, amp = (paper - ink)/2), mid for r < r_in, paper outside; local frequency n / (2 pi r) cycles per cu"
+  },
+  {
+   "id": 16,
+   "type": "star",
+   "center": [
+    -0.3,
+    0.5
+   ],
+   "radius": 0.0288,
+   "r_in": 0.004583662,
+   "n_cycles": 36,
+   "profile": "sine",
+   "bbox": [
+    -0.3288,
+    0.4712,
+    -0.2712,
+    0.5288
+   ],
+   "pattern": "I = mid + amp cos(n phi) for r_in <= r <= radius (mid = (ink + paper)/2, amp = (paper - ink)/2), mid for r < r_in, paper outside; local frequency n / (2 pi r) cycles per cu"
+  },
+  {
+   "id": 17,
+   "type": "star",
+   "center": [
+    0.3,
+    0.5
+   ],
+   "radius": 0.0288,
+   "r_in": 0.004583662,
+   "n_cycles": 36,
+   "profile": "sine",
+   "bbox": [
+    0.2712,
+    0.4712,
+    0.3288,
+    0.5288
+   ],
+   "pattern": "I = mid + amp cos(n phi) for r_in <= r <= radius (mid = (ink + paper)/2, amp = (paper - ink)/2), mid for r < r_in, paper outside; local frequency n / (2 pi r) cycles per cu"
+  },
+  {
+   "id": 18,
+   "type": "star",
+   "center": [
+    -0.3,
+    -0.5
+   ],
+   "radius": 0.0288,
+   "r_in": 0.004583662,
+   "n_cycles": 36,
+   "profile": "sine",
+   "bbox": [
+    -0.3288,
+    -0.5288,
+    -0.2712,
+    -0.4712
+   ],
+   "pattern": "I = mid + amp cos(n phi) for r_in <= r <= radius (mid = (ink + paper)/2, amp = (paper - ink)/2), mid for r < r_in, paper outside; local frequency n / (2 pi r) cycles per cu"
+  }
+ ],
+ "lattices": [],
+ "rois": [
+  {
+   "roi_id": "roi_00",
+   "kind": "star",
+   "element_ids": [
+    0
+   ],
+   "lattice_refs": [],
+   "center": [
+    0.0,
+    0.0
+   ],
+   "rho": 0.0,
+   "azimuth_deg": 0.0,
+   "half_extent": [
+    0.0288,
+    0.0288
+   ],
+   "window_px": 192,
+   "field_point": [
+    0.0,
+    0.0
+   ],
+   "measures": [
+    "s_sfr_mtf",
+    "psf"
+   ]
+  },
+  {
+   "roi_id": "roi_01",
+   "kind": "star",
+   "element_ids": [
+    1
+   ],
+   "lattice_refs": [],
+   "center": [
+    0.393923101,
+    0.069459271
+   ],
+   "rho": 0.4,
+   "azimuth_deg": 10.0,
+   "half_extent": [
+    0.0288,
+    0.0288
+   ],
+   "window_px": 192,
+   "field_point": [
+    0.393923101,
+    0.069459271
+   ],
+   "measures": [
+    "s_sfr_mtf",
+    "psf"
+   ]
+  },
+  {
+   "roi_id": "roi_02",
+   "kind": "star",
+   "element_ids": [
+    2
+   ],
+   "lattice_refs": [],
+   "center": [
+    0.136808057,
+    0.375877048
+   ],
+   "rho": 0.4,
+   "azimuth_deg": 70.0,
+   "half_extent": [
+    0.0288,
+    0.0288
+   ],
+   "window_px": 192,
+   "field_point": [
+    0.136808057,
+    0.375877048
+   ],
+   "measures": [
+    "s_sfr_mtf",
+    "psf"
+   ]
+  },
+  {
+   "roi_id": "roi_03",
+   "kind": "star",
+   "element_ids": [
+    3
+   ],
+   "lattice_refs": [],
+   "center": [
+    -0.136808057,
+    0.375877048
+   ],
+   "rho": 0.4,
+   "azimuth_deg": 110.0,
+   "half_extent": [
+    0.0288,
+    0.0288
+   ],
+   "window_px": 192,
+   "field_point": [
+    -0.136808057,
+    0.375877048
+   ],
+   "measures": [
+    "s_sfr_mtf",
+    "psf"
+   ]
+  },
+  {
+   "roi_id": "roi_04",
+   "kind": "star",
+   "element_ids": [
+    4
+   ],
+   "lattice_refs": [],
+   "center": [
+    -0.393923101,
+    -0.069459271
+   ],
+   "rho": 0.4,
+   "azimuth_deg": -170.0,
+   "half_extent": [
+    0.0288,
+    0.0288
+   ],
+   "window_px": 192,
+   "field_point": [
+    -0.393923101,
+    -0.069459271
+   ],
+   "measures": [
+    "s_sfr_mtf",
+    "psf"
+   ]
+  },
+  {
+   "roi_id": "roi_05",
+   "kind": "star",
+   "element_ids": [
+    5
+   ],
+   "lattice_refs": [],
+   "center": [
+    -0.136808057,
+    -0.375877048
+   ],
+   "rho": 0.4,
+   "azimuth_deg": -110.0,
+   "half_extent": [
+    0.0288,
+    0.0288
+   ],
+   "window_px": 192,
+   "field_point": [
+    -0.136808057,
+    -0.375877048
+   ],
+   "measures": [
+    "s_sfr_mtf",
+    "psf"
+   ]
+  },
+  {
+   "roi_id": "roi_06",
+   "kind": "star",
+   "element_ids": [
+    6
+   ],
+   "lattice_refs": [],
+   "center": [
+    0.136808057,
+    -0.375877048
+   ],
+   "rho": 0.4,
+   "azimuth_deg": -70.0,
+   "half_extent": [
+    0.0288,
+    0.0288
+   ],
+   "window_px": 192,
+   "field_point": [
+    0.136808057,
+    -0.375877048
+   ],
+   "measures": [
+    "s_sfr_mtf",
+    "psf"
+   ]
+  },
+  {
+   "roi_id": "roi_07",
+   "kind": "star",
+   "element_ids": [
+    7
+   ],
+   "lattice_refs": [],
+   "center": [
+    0.676578687,
+    0.246254503
+   ],
+   "rho": 0.72,
+   "azimuth_deg": 20.0,
+   "half_extent": [
+    0.0288,
+    0.0288
+   ],
+   "window_px": 192,
+   "field_point": [
+    0.676578687,
+    0.246254503
+   ],
+   "measures": [
+    "s_sfr_mtf",
+    "psf"
+   ]
+  },
+  {
+   "roi_id": "roi_08",
+   "kind": "star",
+   "element_ids": [
+    8
+   ],
+   "lattice_refs": [],
+   "center": [
+    -0.676578687,
+    0.246254503
+   ],
+   "rho": 0.72,
+   "azimuth_deg": 160.0,
+   "half_extent": [
+    0.0288,
+    0.0288
+   ],
+   "window_px": 192,
+   "field_point": [
+    -0.676578687,
+    0.246254503
+   ],
+   "measures": [
+    "s_sfr_mtf",
+    "psf"
+   ]
+  },
+  {
+   "roi_id": "roi_09",
+   "kind": "star",
+   "element_ids": [
+    9
+   ],
+   "lattice_refs": [],
+   "center": [
+    -0.676578687,
+    -0.246254503
+   ],
+   "rho": 0.72,
+   "azimuth_deg": -160.0,
+   "half_extent": [
+    0.0288,
+    0.0288
+   ],
+   "window_px": 192,
+   "field_point": [
+    -0.676578687,
+    -0.246254503
+   ],
+   "measures": [
+    "s_sfr_mtf",
+    "psf"
+   ]
+  },
+  {
+   "roi_id": "roi_10",
+   "kind": "star",
+   "element_ids": [
+    10
+   ],
+   "lattice_refs": [],
+   "center": [
+    0.676578687,
+    -0.246254503
+   ],
+   "rho": 0.72,
+   "azimuth_deg": -20.0,
+   "half_extent": [
+    0.0288,
+    0.0288
+   ],
+   "window_px": 192,
+   "field_point": [
+    0.676578687,
+    -0.246254503
+   ],
+   "measures": [
+    "s_sfr_mtf",
+    "psf"
+   ]
+  },
+  {
+   "roi_id": "roi_11",
+   "kind": "star",
+   "element_ids": [
+    11
+   ],
+   "lattice_refs": [],
+   "center": [
+    0.728,
+    0.546
+   ],
+   "rho": 0.91,
+   "azimuth_deg": 36.869897646,
+   "half_extent": [
+    0.0288,
+    0.0288
+   ],
+   "window_px": 192,
+   "field_point": [
+    0.728,
+    0.546
+   ],
+   "measures": [
+    "s_sfr_mtf",
+    "psf"
+   ]
+  },
+  {
+   "roi_id": "roi_12",
+   "kind": "star",
+   "element_ids": [
+    12
+   ],
+   "lattice_refs": [],
+   "center": [
+    -0.728,
+    0.546
+   ],
+   "rho": 0.91,
+   "azimuth_deg": 143.130102354,
+   "half_extent": [
+    0.0288,
+    0.0288
+   ],
+   "window_px": 192,
+   "field_point": [
+    -0.728,
+    0.546
+   ],
+   "measures": [
+    "s_sfr_mtf",
+    "psf"
+   ]
+  },
+  {
+   "roi_id": "roi_13",
+   "kind": "star",
+   "element_ids": [
+    13
+   ],
+   "lattice_refs": [],
+   "center": [
+    -0.728,
+    -0.546
+   ],
+   "rho": 0.91,
+   "azimuth_deg": -143.130102354,
+   "half_extent": [
+    0.0288,
+    0.0288
+   ],
+   "window_px": 192,
+   "field_point": [
+    -0.728,
+    -0.546
+   ],
+   "measures": [
+    "s_sfr_mtf",
+    "psf"
+   ]
+  },
+  {
+   "roi_id": "roi_14",
+   "kind": "star",
+   "element_ids": [
+    14
+   ],
+   "lattice_refs": [],
+   "center": [
+    0.728,
+    -0.546
+   ],
+   "rho": 0.91,
+   "azimuth_deg": -36.869897646,
+   "half_extent": [
+    0.0288,
+    0.0288
+   ],
+   "window_px": 192,
+   "field_point": [
+    0.728,
+    -0.546
+   ],
+   "measures": [
+    "s_sfr_mtf",
+    "psf"
+   ]
+  },
+  {
+   "roi_id": "roi_15",
+   "kind": "star",
+   "element_ids": [
+    15
+   ],
+   "lattice_refs": [],
+   "center": [
+    0.3,
+    -0.5
+   ],
+   "rho": 0.583095189,
+   "azimuth_deg": -59.036243468,
+   "half_extent": [
+    0.0288,
+    0.0288
+   ],
+   "window_px": 192,
+   "field_point": [
+    0.3,
+    -0.5
+   ],
+   "measures": [
+    "s_sfr_mtf",
+    "psf"
+   ]
+  },
+  {
+   "roi_id": "roi_16",
+   "kind": "star",
+   "element_ids": [
+    16
+   ],
+   "lattice_refs": [],
+   "center": [
+    -0.3,
+    0.5
+   ],
+   "rho": 0.583095189,
+   "azimuth_deg": 120.963756532,
+   "half_extent": [
+    0.0288,
+    0.0288
+   ],
+   "window_px": 192,
+   "field_point": [
+    -0.3,
+    0.5
+   ],
+   "measures": [
+    "s_sfr_mtf",
+    "psf"
+   ]
+  },
+  {
+   "roi_id": "roi_17",
+   "kind": "star",
+   "element_ids": [
+    17
+   ],
+   "lattice_refs": [],
+   "center": [
+    0.3,
+    0.5
+   ],
+   "rho": 0.583095189,
+   "azimuth_deg": 59.036243468,
+   "half_extent": [
+    0.0288,
+    0.0288
+   ],
+   "window_px": 192,
+   "field_point": [
+    0.3,
+    0.5
+   ],
+   "measures": [
+    "s_sfr_mtf",
+    "psf"
+   ]
+  },
+  {
+   "roi_id": "roi_18",
+   "kind": "star",
+   "element_ids": [
+    18
+   ],
+   "lattice_refs": [],
+   "center": [
+    -0.3,
+    -0.5
+   ],
+   "rho": 0.583095189,
+   "azimuth_deg": -120.963756532,
+   "half_extent": [
+    0.0288,
+    0.0288
+   ],
+   "window_px": 192,
+   "field_point": [
+    -0.3,
+    -0.5
+   ],
+   "measures": [
+    "s_sfr_mtf",
+    "psf"
+   ]
+  }
+ ],
+ "summary": {
+  "n_elements": 19,
+  "n_lattices": 0,
+  "n_rois": 19,
+  "by_type": {
+   "star": 19
+  },
+  "roi_rho_min": 0.0,
+  "roi_rho_max": 0.91,
+  "roi_window_px": [
+   192
+  ]
+ },
+ "generator": {
+  "module": "lensrestore.engine.data.chart_zoo",
+  "version": 1,
+  "source": "configs/charts/zoo.yaml"
+ }
+}

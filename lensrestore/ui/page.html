@@ -1,0 +1,1805 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>렌즈 복원 프로그램</title>
+<style>
+:root {
+  --bg: #f4f6f9; --card: #ffffff; --ink: #1c2430; --muted: #5d6878; --line: #dde2ea; --soft: #eef2f7;
+  --blue: #2457c5; --blue-soft: #e8effc; --green: #17733a; --green-soft: #e4f4ea; --red: #b42318; --red-soft: #fdecea;
+  --amber: #8a5a00; --amber-soft: #fff4dc; --mono: ui-monospace, "Cascadia Mono", Consolas, "D2Coding", monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.55 system-ui, -apple-system, "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+header { position: sticky; top: 0; z-index: 5; background: #17202d; color: #fff; display: flex; align-items: center; gap: 12px;
+  padding: 10px 20px; flex-wrap: wrap; }
+header .title { font-size: 18px; font-weight: 700; margin-right: auto; }
+header .title small { font-weight: 400; color: #aab6c6; margin-left: 6px; font-size: 13px; }
+.chip { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 13px; background: #2c3a4f; color: #dfe7f1; }
+.chip.ok { background: #1d5c36; color: #e4f4ea; } .chip.bad { background: #7d2018; color: #fdecea; } .chip.warn { background: #6b4a06; color: #fff4dc; }
+nav.tabs { position: sticky; top: 50px; z-index: 4; display: flex; gap: 2px; padding: 0 20px; background: #fff; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+nav.tabs::-webkit-scrollbar { display: none; }
+nav.tabs button { border: 0; background: none; padding: 12px 16px; font: inherit; color: var(--muted); cursor: pointer; border-bottom: 3px solid transparent; white-space: nowrap; }
+nav.tabs button.on { color: var(--blue); border-bottom-color: var(--blue); font-weight: 700; }
+main { max-width: 1180px; margin: 0 auto; padding: 18px 20px 140px; }
+body.logopen main { padding-bottom: calc(34vh + 120px); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; margin-bottom: 16px; }
+.card h2 { margin: 0 0 8px; font-size: 17px; } .card h3 { margin: 0 0 4px; font-size: 15px; }
+.muted { color: var(--muted); } .small { font-size: 13px; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
+.row > label { max-width: 100%; }
+.row select { max-width: 100%; }
+button.b { font: inherit; font-size: 14px; padding: 7px 14px; border-radius: 7px; border: 1px solid #c5cdd9; background: #fff; color: var(--ink); cursor: pointer; }
+button.b:hover { background: var(--soft); }
+button.b.primary { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 600; }
+button.b.primary:hover { background: #1d48a6; }
+button.b.danger { color: var(--red); border-color: #e3b3ae; }
+button.b.ghost { background: transparent; border-color: #56647a; color: #dfe7f1; }
+button.b:disabled { opacity: .5; cursor: default; }
+select, input[type=text], input[type=number] { font: inherit; font-size: 14px; padding: 6px 8px; border: 1px solid #c5cdd9; border-radius: 6px; background: #fff; min-width: 0; }
+textarea { width: 100%; min-height: 340px; font: 13px/1.5 var(--mono); padding: 10px; border: 1px solid #c5cdd9; border-radius: 6px; resize: vertical; }
+table.kv td { padding: 3px 14px 3px 0; vertical-align: top; } table.kv td:first-child { color: var(--muted); white-space: nowrap; }
+table.grid { border-collapse: collapse; width: 100%; font-size: 13.5px; margin: 8px 0; }
+table.grid th, table.grid td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+table.grid th { background: var(--soft); font-weight: 600; white-space: nowrap; }
+.tablewrap { overflow-x: auto; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-bottom: 16px; }
+.grid2 .card { margin: 0; }
+.files { list-style: none; padding: 0; margin: 8px 0; max-height: 170px; overflow: auto; font-size: 14px; }
+.files li { padding: 3px 6px; border-radius: 5px; word-break: break-all; } .files li:nth-child(odd) { background: var(--soft); }
+.drop { border: 2px dashed #b9c3d2; border-radius: 8px; padding: 10px; text-align: center; color: var(--muted); font-size: 13px; cursor: pointer; }
+.drop.over { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); }
+.form { display: grid; grid-template-columns: 220px 1fr; gap: 10px 16px; align-items: center; }
+.form .hint { grid-column: 2; margin-top: -8px; font-size: 12.5px; color: var(--muted); }
+.form .group { grid-column: 1 / -1; margin-top: 10px; font-weight: 700; color: var(--blue); border-top: 1px solid var(--line); padding-top: 10px; }
+.checks label { display: block; font-size: 14px; }
+.tag { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.tag.ok { background: var(--green-soft); color: var(--green); } .tag.bad { background: var(--red-soft); color: var(--red); }
+.tag.na { background: var(--soft); color: var(--muted); } .tag.warn { background: var(--amber-soft); color: var(--amber); }
+.tag.now { background: var(--blue-soft); color: var(--blue); }
+.note { border-left: 4px solid var(--amber); background: var(--amber-soft); padding: 8px 12px; border-radius: 4px; margin: 8px 0; font-size: 14px; }
+.note.red { border-color: var(--red); background: var(--red-soft); } .note.blue { border-color: var(--blue); background: var(--blue-soft); }
+.big { font-size: 20px; font-weight: 700; margin: 2px 0 6px; }
+.steps { list-style: none; padding: 0; margin: 10px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; }
+.steps li { border: 1px solid var(--line); border-radius: 7px; padding: 6px 10px; font-size: 13.5px; background: #fff; }
+.steps li.done { background: var(--green-soft); border-color: #b7dcc4; } .steps li.now { background: var(--blue-soft); border-color: var(--blue); font-weight: 600; }
+.steps li .n { color: var(--muted); margin-right: 6px; font-variant-numeric: tabular-nums; }
+.pics { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; margin-top: 10px; }
+.pics figure { margin: 0; border: 1px solid var(--line); border-radius: 8px; padding: 8px; background: #fff; }
+.pics img { width: 100%; image-rendering: pixelated; border-radius: 4px; cursor: zoom-in; background: #000; }
+.pics figcaption { font-size: 13px; color: var(--muted); margin-top: 4px; }
+.mdbox h3, .mdbox h4 { margin: 10px 0 4px; font-size: 15px; } .mdbox p { margin: 4px 0; }
+pre.sheet { font: 12.5px/1.45 var(--mono); background: var(--soft); padding: 10px; border-radius: 6px; overflow: auto; max-height: 460px; }
+.drawer { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: #111822; color: #dfe7f1; box-shadow: 0 -2px 12px rgba(0,0,0,.25); }
+.drawer .bar { display: flex; align-items: center; gap: 12px; padding: 8px 20px; flex-wrap: wrap; font-size: 14px; }
+.drawer .bar .grow { margin-right: auto; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: #56647a; display: inline-block; }
+.dot.on { background: #3fb950; box-shadow: 0 0 0 3px rgba(63,185,80,.25); animation: pulse 1.4s infinite; } .dot.bad { background: #f85149; } .dot.ok { background: #3fb950; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 6px rgba(63,185,80,.05); } }
+pre.log { margin: 0; height: 34vh; overflow: auto; padding: 8px 20px 12px; font: 12.5px/1.45 var(--mono); white-space: pre-wrap; word-break: break-all; border-top: 1px solid #263244; }
+.hidden { display: none !important; }
+/* progress */
+.gauge { height: 10px; border-radius: 999px; background: var(--soft); overflow: hidden; position: relative; }
+.gauge > i { display: block; height: 100%; width: 0; background: var(--blue); border-radius: 999px; transition: width .6s ease; }
+.gauge.ok > i { background: #2e9d57; } .gauge.bad > i { background: #d9534a; }
+.gauge.busy > i { width: 100% !important; background: repeating-linear-gradient(110deg, #9db7ec 0 14px, #c9d8f6 14px 28px); background-size: 200% 100%; animation: slide 1.6s linear infinite; }
+@keyframes slide { to { background-position: -56px 0; } }
+.drawer .gauge { height: 5px; border-radius: 0; background: #263244; } .drawer .gauge > i { border-radius: 0; background: #4f8cff; }
+.drawer .gauge.ok > i { background: #3fb950; } .drawer .gauge.bad > i { background: #f85149; }
+.drawer .gauge.busy > i { background: repeating-linear-gradient(110deg, #33507f 0 14px, #4f8cff 14px 28px); background-size: 200% 100%; }
+.live { border: 1px solid var(--line); border-radius: 9px; padding: 12px 14px; margin: 12px 0 4px; background: #fbfcfe; }
+.live .line { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 6px 0; font-size: 14px; }
+.live .line .gauge { flex: 1 1 220px; min-width: 160px; }
+.live .pct { font-weight: 700; font-variant-numeric: tabular-nums; min-width: 48px; text-align: right; }
+.live .last { font: 12.5px/1.4 var(--mono); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; display: block; }
+.alive { display: inline-flex; align-items: center; gap: 6px; }
+.alive.ok { color: var(--green); } .alive.warn { color: var(--amber); } .alive.bad { color: var(--red); font-weight: 600; }
+.drawer .alive.ok { color: #7ee2a0; } .drawer .alive.warn { color: #f2cc60; } .drawer .alive.bad { color: #ff8c84; }
+.steps li.part { background: var(--amber-soft); border-color: #ecd9a6; }
+.steps li .mini { display: block; height: 4px; border-radius: 999px; background: #cfdcf5; margin-top: 4px; overflow: hidden; }
+.steps li .mini > i { display: block; height: 100%; background: var(--blue); }
+/* steps of the work folder */
+details.wstep { padding: 0; } details.wstep > summary { padding: 11px 16px; cursor: pointer; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; list-style: none; }
+details.wstep > summary::-webkit-details-marker { display: none; }
+details.wstep > summary .name { font-weight: 700; } details.wstep > summary .sum { color: var(--muted); font-size: 13.5px; flex: 1 1 260px; }
+details.wstep > summary .when { color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+details.wstep .in { padding: 0 16px 14px; }
+details.wstep.now { border-color: var(--blue); box-shadow: 0 0 0 2px var(--blue-soft); }
+.thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-top: 8px; }
+.thumbs figure { margin: 0; border: 1px solid var(--line); border-radius: 7px; padding: 6px; background: #fff; }
+.thumbs img { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: #000; border-radius: 4px; cursor: zoom-in; image-rendering: auto; }
+.thumbs img.px { image-rendering: pixelated; aspect-ratio: 1 / 1; }
+.thumbs figcaption { font-size: 12.5px; color: var(--muted); margin-top: 3px; word-break: break-all; }
+/* comparison view */
+.vwgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 10px; margin-top: 10px; }
+.vwgrid.one { grid-template-columns: minmax(0, 720px); }
+.vwpanel { border: 1px solid var(--line); border-radius: 8px; padding: 6px; background: #fff; }
+.vwpanel canvas { width: 100%; aspect-ratio: 1 / 1; display: block; background: #0c1016; border-radius: 4px; cursor: grab; touch-action: none; }
+.vwpanel canvas.drag { cursor: grabbing; }
+.vwpanel .cap { font-size: 13px; margin-top: 4px; display: flex; gap: 8px; justify-content: space-between; flex-wrap: wrap; }
+.vwkeys { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.vwkeys button.on { background: var(--blue); border-color: var(--blue); color: #fff; }
+.vwside { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-start; margin-top: 12px; }
+.vwside canvas { border: 1px solid var(--line); border-radius: 6px; background: #0c1016; cursor: pointer; }
+.toast { position: fixed; right: 20px; top: 110px; z-index: 9; max-width: 460px; padding: 10px 14px; border-radius: 8px; background: #17202d; color: #fff;
+  box-shadow: 0 4px 16px rgba(0,0,0,.2); font-size: 14px; }
+.toast.bad { background: var(--red); }
+.zoom { position: fixed; inset: 0; z-index: 10; background: rgba(10,14,20,.88); display: flex; align-items: center; justify-content: center; cursor: zoom-out; }
+.zoom img { max-width: 96vw; max-height: 92vh; image-rendering: pixelated; }
+.offline { position: fixed; inset: 0; z-index: 11; background: rgba(244,246,249,.96); display: flex; align-items: center; justify-content: center; text-align: center; padding: 20px; }
+@media (max-width: 720px) { .form { grid-template-columns: 1fr; } .form .hint { grid-column: 1; }
+  header { position: static; } nav.tabs { top: 0; padding: 0 8px; } nav.tabs button { padding: 12px 10px; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="title">렌즈 복원 프로그램<small>lensrestore</small></div>
+  <span class="chip" id="chipReady">확인 중</span>
+  <span class="chip" id="chipJob">작업 없음</span>
+  <button class="b ghost" id="btnQuit">끝내기</button>
+</header>
+<nav class="tabs" id="tabs">
+  <button data-tab="setup">1. 준비</button>
+  <button data-tab="job">2. 작업과 파일</button>
+  <button data-tab="run">3. 실행</button>
+  <button data-tab="watch">살펴보기</button>
+  <button data-tab="result">4. 결과</button>
+  <button data-tab="view">복원 비교</button>
+  <button data-tab="photos">차트 사진 인식</button>
+</nav>
+<main>
+  <!-- 1. setup -->
+  <section id="tab-setup">
+    <div class="card">
+      <h2>이 컴퓨터</h2>
+      <table class="kv" id="pcTable"></table>
+    </div>
+    <div class="card">
+      <h2>패키지</h2>
+      <p class="muted small">처음 한 번 내려받아 이 프로그램 폴더의 가상 환경에 설치합니다 (GPU 판 모두 합쳐 약 2.1 GB, CPU 판은 더 작음).
+        GPU 판은 NVIDIA 그래픽 카드에서만 씁니다. 설치한 뒤에도 실행할 때마다 GPU 모드와 CPU 모드를 고를 수 있습니다.</p>
+      <table class="grid" id="pkgTable" style="max-width:520px"></table>
+      <div class="row">
+        <button class="b primary" id="btnSetupAuto">설치 (그래픽 카드에 맞춰)</button>
+        <button class="b" id="btnSetupGpu">GPU 판으로 설치</button>
+        <button class="b" id="btnSetupCpu">CPU 판으로 설치</button>
+        <button class="b" id="btnCheck">준비 확인</button>
+      </div>
+      <label class="small"><input type="checkbox" id="reinstallTorch"> torch 다시 설치 (설치된 torch 가 불러지지 않거나 그래픽 카드에 맞지 않을 때만)</label>
+      <p class="muted small">준비 확인은 패키지를 불러 보고 그래픽 카드에서 작은 계산을 해 봅니다. 결과는 아래 명령 출력에 나옵니다.
+        <span id="gpuNote"></span></p>
+    </div>
+    <div class="card">
+      <h2>순서</h2>
+      <ol style="margin:0;padding-left:20px">
+        <li>패키지를 설치합니다 (이 화면, 처음 한 번).</li>
+        <li><b>2. 작업과 파일</b>: 새 작업을 만들고 타겟 렌즈와 슬림 렌즈의 설계 파일을 넣은 뒤 설정을 저장합니다.</li>
+        <li><b>3. 실행</b>: '처음부터 끝까지 실행' 을 한 번 누르면 설계 파일 읽기, 가상 차트 촬영, 렌즈 학습, 복원, 판정이 차례로 돕니다. 진행 막대가 어디까지 왔는지 보입니다.</li>
+        <li><b>살펴보기</b>: 도는 동안 단계마다 만든 것 (차트 사진, 찾은 표적, 학습한 성능표, 찍은 장면, 복원 그림) 을 봅니다.</li>
+        <li><b>4. 결과</b>: 판정표, 복원 그림, 학습한 렌즈 성능표를 봅니다.</li>
+        <li><b>복원 비교</b>: 복원 전, 복원 후, 타겟 렌즈, 잔차를 같은 자리로 나란히 놓고 확대해 봅니다.</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- 2. job -->
+  <section id="tab-job" hidden>
+    <div class="card">
+      <h2>작업</h2>
+      <div class="row">
+        <select id="jobSelect" style="min-width:220px"></select>
+        <button class="b primary" id="btnNewJob">새 작업</button>
+        <button class="b" id="btnAddJob">다른 곳의 작업 열기</button>
+        <button class="b" id="btnOpenJob">폴더 열기</button>
+        <button class="b danger hidden" id="btnForgetJob">목록에서 빼기</button>
+      </div>
+      <div class="muted small" id="jobPath"></div>
+      <div id="newJobBox" class="row hidden">
+        <input type="text" id="newJobName" placeholder="작업 이름 (예: pair_01)" maxlength="60">
+        <button class="b primary" id="btnNewJobOk">만들기</button>
+        <span class="muted small">양식 폴더를 복사해 만듭니다 (영문, 숫자, -, _).</span>
+      </div>
+      <div id="addJobBox" class="row hidden">
+        <input type="text" id="addJobPath" placeholder="job.yaml 경로나 그 파일이 든 폴더" style="min-width:420px">
+        <button class="b primary" id="btnAddJobOk">열기</button>
+      </div>
+    </div>
+    <div id="jobBody">
+      <div class="grid2" id="fileCards"></div>
+      <div class="card">
+        <h2>작업 설정</h2>
+        <p class="muted small">저장하면 작업 파일 (job.yaml) 과 센서 파일의 그 줄만 바뀝니다. 다른 줄과 설명은 그대로 남습니다.</p>
+        <div class="form" id="form"></div>
+        <div class="row" style="margin-top:14px">
+          <button class="b primary" id="btnSave">설정 저장</button>
+          <span id="saveMsg" class="small"></span>
+        </div>
+      </div>
+      <div class="card">
+        <h2>파일 직접 고치기</h2>
+        <div class="row">
+          <select id="editSelect"></select>
+          <button class="b" id="btnEditLoad">열기</button>
+          <button class="b primary" id="btnEditSave">저장</button>
+          <span id="editMsg" class="small"></span>
+        </div>
+        <textarea id="editor" spellcheck="false" placeholder="고칠 파일을 고르고 '열기' 를 누르십시오"></textarea>
+        <p class="muted small">저장하면 전의 내용은 같은 폴더에 '이름.bak' 으로 남습니다. YAML 파일은 형식이 맞아야 저장됩니다.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. run -->
+  <section id="tab-run" hidden>
+    <div class="card">
+      <h2>설계 파일 확인</h2>
+      <p class="muted small">두 설계 파일을 읽어 설계 확인표 (초점거리, F수, 길이, 왜곡, 주변 광량, MTF) 를 만듭니다. 결과는 4. 결과의 '설계 확인표' 에 나옵니다.
+        reference 폴더의 target.yaml, slim.yaml 에 설계 프로그램 (CODE V, Zemax) 이 계산한 값을 적어 두면 함께 비교해, 확인표 맨 위와 실행 기록에
+        일치 여부를 보입니다 (허용 오차 밖의 값이 있어도 실행은 멈추지 않습니다).</p>
+      <button class="b primary" id="btnDesign">설계 파일 읽기</button>
+    </div>
+    <div class="card">
+      <h2>전체 흐름: 한 번 누르면 끝까지 돕니다</h2>
+      <p class="muted small">설계 파일 읽기부터 가상 차트 촬영, 렌즈 학습, 복원, 판정까지 차례로 돕니다. 단계마다 누를 필요가 없습니다.
+        이미 끝난 부분은 건너뛰고, 멈춘 뒤 다시 누르면 이어서 돕니다. 컴퓨터에 따라 한 쌍에 한 시간 넘게 걸릴 수 있습니다.
+        GPU 모드에서도 렌즈 학습과 복원은 프로세서로 돕니다 (그래픽 카드는 광선추적과 가상 촬영에 씀).</p>
+      <div class="row">
+        <label>계산 장치 <select id="runDevice">
+          <option value="">작업 설정대로</option><option value="auto">자동 (쓸 수 있으면 GPU)</option>
+          <option value="gpu">GPU</option><option value="cpu">CPU</option></select></label>
+        <button class="b primary" id="btnRun">처음부터 끝까지 실행</button>
+        <button class="b" id="btnToWatch">단계마다 만든 것 보기</button>
+      </div>
+      <details id="partRun">
+        <summary class="small">일부 단계만 돌리기</summary>
+        <div class="row">
+          <label>시작 단계 <select id="runFirst"></select></label>
+          <label>끝 단계 <select id="runLast"></select></label>
+          <button class="b" id="btnRunPart">고른 단계만 실행</button>
+        </div>
+      </details>
+      <div class="live hidden" id="liveBox">
+        <div class="line"><b>전체</b><div class="gauge" id="lvBar"><i></i></div><span class="pct" id="lvPct"></span><span class="muted" id="lvTime"></span></div>
+        <div class="line" id="lvStepLine"><b id="lvStepN"></b><span id="lvStepName"></span><div class="gauge" id="lvStepGauge"><i></i></div><span class="pct" id="lvStepPct"></span><span class="muted" id="lvStepTime"></span></div>
+        <div class="line" id="lvDoingLine"><span class="muted">하는 일</span><span id="lvDoing"></span></div>
+        <div class="line" id="lvAliveLine"><span class="muted">상태</span><span class="alive" id="lvAlive"></span></div>
+        <div class="note red hidden" id="lvStuck">오랫동안 신호가 없습니다. 컴퓨터가 잠들었거나 프로그램이 멈췄을 수 있습니다. 멈춘 것 같으면 아래 '멈춤' 을 누르고 다시 실행하십시오: 끝난 부분은 건너뛰고 이어서 돕니다.</div>
+        <div class="muted small hidden" id="lvHint">남은 시간은 긴 단계 하나가 지나가야 어림할 수 있습니다. 이미 끝나 있던 단계는 몇 초 만에 지나갑니다. 막대는 단계가 새 줄을 낼 때만 움직입니다 (시간으로 채우지 않음).</div>
+        <span class="last" id="lvLast"></span>
+      </div>
+      <ol class="steps" id="steps"></ol>
+      <p class="muted small" id="stepsNote"></p>
+    </div>
+    <details class="card">
+      <summary><b>결과 지우기</b> <span class="muted small">(설계나 재질을 바꿔 다시 돌릴 때)</span></summary>
+      <p class="muted small">한 결과 폴더에는 한 묶음의 입력 (센서, 두 설계, 재질, 차트) 결과만 둡니다. 입력을 바꾸면 그 결과를 지우거나 설정의 결과 폴더 이름을 바꿉니다.</p>
+      <div class="row">
+        <button class="b danger" data-clean="slim">슬림 렌즈 결과만</button>
+        <button class="b danger" data-clean="target">타겟 렌즈 결과만</button>
+        <button class="b danger" data-clean="results">결과 (광선추적 표는 남김)</button>
+        <button class="b danger" data-clean="all">모두 (광선추적 표까지)</button>
+      </div>
+    </details>
+  </section>
+
+  <!-- the steps of the work folder -->
+  <section id="tab-watch" hidden>
+    <div class="row" style="margin-top:0">
+      <button class="b" id="btnWatchReload">새로 고침</button>
+      <label class="small"><input type="checkbox" id="watchAuto" checked> 실행 중에는 10초마다 새로 고침</label>
+      <span class="muted small" id="watchNote"></span>
+    </div>
+    <p class="muted small">단계마다 결과 폴더에 지금까지 만든 것입니다. 줄을 누르면 펼쳐집니다. 실행 중에도 볼 수 있고, 끝난 단계부터 차례로 채워집니다.
+      '끝남' 은 그 단계가 마지막에 쓰는 파일이 있다는 뜻입니다 (입력을 바꾼 뒤라면 다시 실행해야 새 결과가 됩니다).</p>
+    <div id="watchBody"></div>
+  </section>
+
+  <!-- comparison -->
+  <section id="tab-view" hidden>
+    <details class="card hidden" id="whCard" open>
+      <summary><b>전체 복원과 부분 복원</b> <span class="muted small">센서 전체나 고른 범위를 한 장의 영상으로 복원해 견줍니다</span></summary>
+      <div id="whOff" class="note hidden" style="margin-top:10px"></div>
+      <div id="whChoose" class="hidden">
+        <p class="muted small">시험 자리 다섯 곳 말고도 센서의 어느 범위든 한 장의 영상으로 볼 수 있습니다. 고른 장면을 타겟 렌즈와 슬림 렌즈로 찍고, 슬림 렌즈 영상을 학습한 렌즈 정보로 복원합니다.
+          조각으로 나눠 계산하므로 멈춰도 끝난 조각은 남고, 다시 시작하면 이어서 합니다. 끝난 조각부터 아래 그림에 나옵니다.</p>
+        <div class="vwside" style="margin-top:4px">
+          <div><canvas id="whMap" width="320" height="240" style="touch-action:none;cursor:crosshair;max-width:100%;height:auto"></canvas>
+            <div class="muted small">센서 위에서 끌면 범위가 정해집니다 (누르기만 하면 그 자리로 옮김)<br>노랑 = 고른 범위, 초록 = 끝난 범위, 주황 = 만드는 중이거나 하다 멈춘 범위와 예전 학습으로 만든 범위, 회색 점 = 시험 자리</div></div>
+          <div style="flex:1 1 320px">
+            <div class="row" style="margin-top:0"><label><input type="radio" name="whScope" value="part" checked> 부분 복원</label>
+              <label><input type="radio" name="whScope" value="all"> 전체 복원 <span class="muted small" id="whAllSize"></span></label></div>
+            <div class="row"><span style="white-space:nowrap"><span class="muted">가로</span> <input type="number" id="whX0" step="16" min="0" style="width:78px"> ~ <input type="number" id="whX1" step="16" min="0" style="width:78px"></span>
+              <span style="white-space:nowrap"><span class="muted">세로</span> <input type="number" id="whY0" step="16" min="0" style="width:78px"> ~ <input type="number" id="whY1" step="16" min="0" style="width:78px"></span>
+              <button class="b" id="whMiddle">가운데</button><button class="b" id="whFromView">지금 보는 자리 둘레</button></div>
+            <div class="row"><label>장면 <select id="whScene"></select></label>
+              <label>계산 장치 <select id="whDevice">
+                <option value="">작업 설정대로</option><option value="auto">자동 (쓸 수 있으면 GPU)</option>
+                <option value="gpu">GPU</option><option value="cpu">CPU</option></select></label></div>
+            <div class="small" id="whGuess"></div>
+            <div class="row"><button class="b primary" id="whStart">복원 시작</button><span class="muted small" id="whWhy"></span></div>
+          </div>
+        </div>
+      </div>
+      <div class="live hidden" id="wlBox">
+        <div class="line"><b>전체</b><div class="gauge" id="wlBar"><i></i></div><span class="pct" id="wlPct"></span><span class="muted" id="wlTime"></span></div>
+        <div class="line" id="wlStepLine"><b id="wlStepN"></b><span id="wlStepName"></span><div class="gauge" id="wlStepGauge"><i></i></div><span class="pct" id="wlStepPct"></span><span class="muted" id="wlStepTime"></span></div>
+        <div class="line" id="wlDoingLine"><span class="muted">하는 일</span><span id="wlDoing"></span></div>
+        <div class="line" id="wlAliveLine"><span class="muted">상태</span><span class="alive" id="wlAlive"></span></div>
+        <div class="note red hidden" id="wlStuck"></div>
+        <div class="muted small hidden" id="wlHint">남은 시간은 조각 몇 개가 지나가야 어림할 수 있습니다. 이미 끝나 있던 조각은 바로 지나갑니다. 막대는 조각 하나가 끝날 때마다 움직입니다 (시간으로 채우지 않음).</div>
+        <span class="last" id="wlLast"></span>
+      </div>
+      <div class="tablewrap"><table class="grid hidden" id="whList"></table></div>
+    </details>
+    <div class="card">
+      <h2>복원 비교</h2>
+      <div id="vwBroken" class="note red hidden"></div>
+      <div id="vwEmpty" class="muted">아직 볼 그림이 없습니다. 3. 실행 에서 전체 흐름이 '시험 장면 촬영' 까지 가면 여기에 나옵니다.</div>
+      <div id="vwBody" class="hidden">
+        <div class="row">
+          <label>자리 <select id="vwPlace"></select></label>
+          <label>장면 <select id="vwScene"></select></label>
+          <label>보는 법 <select id="vwMode"><option value="side">나란히</option><option value="flip">번갈아 보기</option><option value="split">가르기</option></select></label>
+          <label>잔차 배율 <select id="vwGain"></select></label>
+          <button class="b" id="vwOut" title="축소">−</button><span id="vwZoom" class="small" style="min-width:52px;text-align:center"></span>
+          <button class="b" id="vwIn" title="확대">+</button><button class="b" id="vwFit">전체 보기</button>
+          <button class="b" id="vwReload">새로 고침</button>
+        </div>
+        <div class="row small" id="vwPick"></div>
+        <div id="vwVerdict" class="small"></div>
+        <div class="vwgrid" id="vwGrid"></div>
+        <div class="vwkeys hidden" id="vwKeys"></div>
+        <div class="row hidden" id="vwSplitRow"><span class="small" id="vwSplitA"></span><input type="range" id="vwSplit" min="0" max="100" value="50" style="flex:1 1 240px"><span class="small" id="vwSplitB"></span></div>
+        <div class="vwside">
+          <div><canvas id="vwMap" width="240" height="180"></canvas><div class="muted small">센서에서 시험 자리 (누르면 그 자리로)<br>초록 = 합격, 빨강 = 불합격, 회색 = 판정 없음<br>테두리 = 한 장으로 복원한 범위 (위 '자리' 에서 고름; 노랑 = 지금 보는 범위, 초록 = 끝남, 주황 = 그 밖)</div></div>
+          <div><canvas id="vwMini" width="150" height="150"></canvas><div class="muted small">이 자리 전체와 지금 보는 영역</div></div>
+          <div id="vwStats" class="small" style="flex:1 1 280px"></div>
+        </div>
+        <p class="muted small">그림 위에서 끌면 옮겨지고, 마우스 휠이나 + − 로 확대됩니다. 모든 그림이 같은 자리를 같은 배율로 함께 보입니다 (십자선 = 같은 화소).
+          잔차는 두 그림의 밝기 차 (선형 밝기) 에 배율을 곱해 회색 둘레에 그린 것입니다: 회색 = 같음. 잔차에는 슬림 렌즈가 기록하지 못한 고운 무늬와 남은 위치 차도 들어 있습니다.
+          '찍힌 그대로' 는 슬림 렌즈 센서의 같은 화소 자리라서, 물체가 조금 다른 자리에 다른 크기로 보입니다 (복원이 위치와 밝기를 타겟 렌즈에 맞춥니다).
+          전체 복원처럼 큰 영상은 줄여서 보이고, 확대해서 멈추면 그 부분을 화면이 보일 수 있는 만큼 곱게 다시 받아 보입니다. 빗금 = 복원하지 않은 곳.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. results -->
+  <section id="tab-result" hidden>
+    <div class="row" style="margin-top:0">
+      <button class="b" id="btnReload">새로 고침</button>
+      <button class="b" id="btnOpenResult">결과 폴더 열기</button>
+    </div>
+    <div class="card" id="verdictCard"></div>
+    <div class="card" id="perfCard"></div>
+    <div class="card" id="autoFindCard"></div>
+    <div class="card" id="sheetCard"></div>
+  </section>
+
+  <!-- chart photos -->
+  <section id="tab-photos" hidden>
+    <div class="card">
+      <h2>차트 사진 인식</h2>
+      <p class="muted small">실제로 찍은 차트 사진에서 차트 종류와 표적 자리를 찾습니다. 사진은 2. 작업과 파일의 '차트 사진' 에 넣습니다.
+        전체 흐름은 설계로 가상 촬영한 차트로 학습하므로 이 사진을 쓰지 않습니다.</p>
+      <div id="photoPick"></div>
+      <div class="row">
+        <label>흰 면 사진 <select id="flatSelect"></select></label>
+        <label>사진 크기 <select id="sizeSelect">
+          <option value="full">원래 크기 4000 x 3000 (1/4 로 줄여 찾음)</option>
+          <option value="quarter">이미 1/4 로 줄인 사진</option>
+          <option value="as_is">그대로</option></select></label>
+        <label><input type="checkbox" id="anyTurn"> 90° 돌린 차트도 찾기</label>
+        <button class="b primary" id="btnFind">인식 시작</button>
+      </div>
+    </div>
+    <div class="card" id="findCard"></div>
+  </section>
+</main>
+
+<div class="drawer" id="drawer">
+  <div class="gauge" id="runBar"><i></i></div>
+  <div class="bar">
+    <span class="dot" id="runDot"></span>
+    <span class="grow" id="runLabel">돌고 있는 명령 없음</span>
+    <span id="runProg"></span>
+    <span id="runAlive" class="small alive"></span>
+    <span id="runTime" class="small"></span>
+    <button class="b danger hidden" id="btnStop">멈춤</button>
+    <button class="b ghost" id="btnLogs">로그 폴더</button>
+    <button class="b ghost" id="btnLogToggle">출력 보기</button>
+  </div>
+  <pre class="log hidden" id="log"></pre>
+</div>
+<div class="toast hidden" id="toast"></div>
+<div class="zoom hidden" id="zoom"><img alt="" id="zoomImg"></div>
+<div class="offline hidden" id="offline"><div><div class="big">프로그램과 연결이 끊겼습니다</div>
+  <p class="muted">프로그램 창이 닫혔거나 끝났습니다. 다시 쓰려면 프로그램을 다시 실행하십시오 (START_UI).</p></div></div>
+
+<script>
+"use strict";
+const KEY = new URLSearchParams(location.search).get("t") || "";
+const STAGES = ["design", "prepare", "charts", "find", "windows", "learn", "scenes", "restore", "judge"];
+const PER_LENS = ["prepare", "charts", "find", "windows", "learn", "scenes"];
+const STAGE_WORDS = {design: "설계 파일 읽기", prepare: "광선추적 표", charts: "가상 차트 촬영", find: "차트 자동 인식", windows: "원해상도 창 촬영",
+  learn: "렌즈 학습", scenes: "시험 장면 촬영", restore: "복원", judge: "판정"};
+const LENS_WORDS = {target: "타겟 렌즈", slim: "슬림 렌즈"};
+const FOLDER_INFO = {
+  designs: ["설계 파일", "Zemax .zmx, CODE V .seq (타겟 렌즈와 슬림 렌즈 두 개)"],
+  materials: ["재질", "카탈로그 .agf, 굴절률 표 .csv (기본 유리 목록에 없는 재질이 있는 설계만 필요)"],
+  reference: ["설계 프로그램 값", "target.yaml, slim.yaml: 설계 프로그램이 계산한 값. 적어 두면 설계 파일 읽기 때 비교합니다 (양식이 들어 있음)"],
+  chart_photos: ["차트 사진", "TIFF, PNG, .npy (차트 사진 인식에만 씀)"],
+};
+const S = {info: null, jobs: [], jobId: localStorage.getItem("lr_job") || "", job: null, run: null, logNext: 0, fails: 0, logCount: 0};
+
+const $ = (s, el) => (el || document).querySelector(s);
+const esc = s => String(s === undefined || s === null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const fmt = (x, n) => (x === null || x === undefined || x === "" || isNaN(x)) ? "-" : Number(x).toFixed(n);
+
+async function api(path, opts) {
+  const o = Object.assign({}, opts || {});
+  o.headers = Object.assign({"X-Key": KEY}, o.headers || {});
+  if (o.json !== undefined) { o.method = "POST"; o.headers["Content-Type"] = "application/json"; o.body = JSON.stringify(o.json); delete o.json; }
+  const r = await fetch(path, o);
+  let d = null;
+  try { d = await r.json(); } catch (e) { d = {error: "응답을 읽지 못했습니다 (" + r.status + ")"}; }
+  if (!r.ok) throw new Error(d && d.error ? d.error : "오류 " + r.status);
+  return d;
+}
+const fileUrl = (p, base) => "/files?id=" + encodeURIComponent(S.jobId) + "&p=" + encodeURIComponent(p) + (base ? "&b=" + encodeURIComponent(base) : "") + "&t=" + encodeURIComponent(KEY);
+
+let toastTimer = null;
+function toast(msg, bad) {
+  const t = $("#toast");
+  t.textContent = msg; t.className = "toast" + (bad ? " bad" : "");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add("hidden"), bad ? 9000 : 4500);
+}
+function fail(e) { toast(e && e.message ? e.message : String(e), true); }
+
+/* ---------- tabs ---------- */
+function showTab(t) {
+  for (const b of document.querySelectorAll("#tabs button")) b.classList.toggle("on", b.dataset.tab === t);
+  for (const s of document.querySelectorAll("main > section")) s.hidden = s.id !== "tab-" + t;
+  localStorage.setItem("lr_tab", t);
+  if (t === "watch") loadWatch(true);
+  if (t === "view") vwOpen();
+}
+for (const b of document.querySelectorAll("#tabs button")) b.onclick = () => showTab(b.dataset.tab);
+
+/* ---------- 1. setup ---------- */
+async function loadInfo() {
+  const d = await api("/api/info");
+  S.info = d;
+  const yes = (ok, a, b) => `<span class="tag ${ok ? "ok" : "bad"}">${esc(ok ? a : b)}</span>`;
+  $("#pcTable").innerHTML = [
+    ["Python", esc(d.python) + " " + (d.python_ok ? yes(true, "3.12 이상", "") : yes(false, "", "3.12 이상이 필요합니다"))],
+    ["가상 환경", d.venv ? "씀" : '<span class="tag warn">안 씀</span> <span class="muted small">START_UI 로 열면 가상 환경을 만들어 씁니다</span>'],
+    ["운영 체제", esc(d.system)],
+    ["NVIDIA 그래픽 카드 드라이버", d.nvidia_driver ? "있음" : '없음 <span class="muted small">(CPU 모드로 돕니다)</span>'],
+    ["프로그램 폴더", '<span class="small">' + esc(d.program) + "</span>"],
+    ["작업 폴더", '<span class="small">' + esc(d.jobs_dir) + "</span>"],
+  ].map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("");
+  $("#pkgTable").innerHTML = "<tr><th>패키지</th><th>상태</th></tr>" +
+    d.packages.map(p => `<tr><td>${esc(p.name)}</td><td>${p.there ? '<span class="tag ok">있음</span>' : '<span class="tag bad">없음</span>'}</td></tr>`).join("");
+  const chip = $("#chipReady");
+  chip.className = "chip " + (d.all_ready && d.python_ok ? "ok" : d.core_ready ? "warn" : "bad");
+  chip.textContent = !d.python_ok ? "Python 3.12 필요" : d.all_ready ? "패키지 준비됨" : d.core_ready ? "일부 패키지 없음" : "설치 필요";
+  const mac = d.system === "Darwin";
+  S.noGpuBuild = mac;
+  $("#btnSetupGpu").disabled = mac || !!(S.run && S.run.running);
+  $("#gpuNote").textContent = mac ? "macOS 에는 GPU 판이 없습니다 (CPU 판으로 설치)." : d.nvidia_driver ? "" : "NVIDIA 그래픽 카드 드라이버를 찾지 못했습니다: 그래픽 카드에 맞춰 설치하면 CPU 판이 됩니다.";
+  if (Array.isArray(d.stages) && d.stages.length) {             // the program's own list of stages
+    STAGES.splice(0, STAGES.length, ...d.stages);
+    PER_LENS.splice(0, PER_LENS.length, ...(d.per_lens || []));
+    Object.assign(STAGE_WORDS, d.stage_words || {});
+    fillStageSelects();
+  }
+}
+$("#btnSetupAuto").onclick = () => setup("auto");
+$("#btnSetupGpu").onclick = () => setup("gpu");
+$("#btnSetupCpu").onclick = () => setup("cpu");
+function setup(torch) {
+  const what = {auto: "그래픽 카드에 맞는 판", gpu: "GPU 판", cpu: "CPU 판"}[torch];
+  const again = $("#reinstallTorch").checked;
+  if (!confirm((again ? "torch 를 다시 받아 설치합니다 (" : "없는 패키지를 내려받아 설치합니다 (torch: ") + what + "). 처음이면 수 GB 를 내려받습니다. 시작할까요?")) return;
+  startRun({kind: "setup", torch: torch, reinstall: again});
+  $("#reinstallTorch").checked = false;
+}
+$("#btnCheck").onclick = () => startRun({kind: "check"});
+
+/* ---------- 2. jobs ---------- */
+async function loadJobs(pick) {
+  const d = await api("/api/jobs");
+  S.jobs = d.jobs;
+  if (pick) S.jobId = pick;
+  if (!S.jobs.some(j => j.id === S.jobId)) S.jobId = S.jobs.length ? S.jobs[0].id : "";
+  $("#jobSelect").innerHTML = S.jobs.length ? S.jobs.map(j => `<option value="${esc(j.id)}">${esc(j.name)}${j.listed ? " (다른 곳)" : ""}</option>`).join("")
+    : '<option value="">작업이 없습니다: 새 작업을 만드십시오</option>';
+  $("#jobSelect").value = S.jobId;
+  await loadJob();
+}
+$("#jobSelect").onchange = e => { S.jobId = e.target.value; loadJob().catch(fail); };
+async function loadJob() {
+  const id = S.jobId;
+  if (!id) { S.job = null; renderJob(); loadWatch(true); vwLoad(true); return; }
+  const d = await api("/api/job?id=" + encodeURIComponent(id));
+  if (id !== S.jobId) return;                 // another job was chosen while this one was read
+  S.job = d;
+  localStorage.setItem("lr_job", id);
+  renderJob();
+  loadWatch(true); vwLoad(true);              // what the work folder holds: the marks of the steps, the two tabs
+}
+$("#btnNewJob").onclick = () => { $("#newJobBox").classList.toggle("hidden"); $("#addJobBox").classList.add("hidden"); $("#newJobName").focus(); };
+$("#btnAddJob").onclick = () => { $("#addJobBox").classList.toggle("hidden"); $("#newJobBox").classList.add("hidden"); $("#addJobPath").focus(); };
+$("#btnNewJobOk").onclick = async () => {
+  try { const d = await api("/api/jobs/new", {json: {name: $("#newJobName").value}}); $("#newJobBox").classList.add("hidden"); $("#newJobName").value = "";
+    await loadJobs(d.id); toast("작업을 만들었습니다. 설계 파일을 넣고 설정을 저장하십시오."); } catch (e) { fail(e); }
+};
+$("#btnAddJobOk").onclick = async () => {
+  try { const d = await api("/api/jobs/add", {json: {path: $("#addJobPath").value}}); $("#addJobBox").classList.add("hidden");
+    await loadJobs(d.id); toast("작업을 목록에 넣었습니다."); } catch (e) { fail(e); }
+};
+$("#btnForgetJob").onclick = async () => {
+  if (!S.job || !confirm("이 작업을 목록에서만 뺍니다 (파일은 지우지 않음). 뺄까요?")) return;
+  try { await api("/api/jobs/forget", {json: {id: S.jobId}}); S.jobId = ""; await loadJobs(); } catch (e) { fail(e); }
+};
+$("#btnOpenJob").onclick = () => openFolder("job");
+async function openFolder(what) {
+  try { if (what !== "jobs" && !S.jobId) throw new Error("먼저 작업을 고르십시오"); await api("/api/open", {json: {id: S.jobId, what: what}}); } catch (e) { fail(e); }
+}
+
+function renderJob() {
+  const j = S.job;
+  $("#chipJob").textContent = j ? "작업: " + j.name : "작업 없음";
+  $("#jobBody").classList.toggle("hidden", !j);
+  $("#jobPath").textContent = j ? "작업 파일: " + j.file : "새 작업을 만들거나 다른 곳의 작업 (job.yaml) 을 여십시오.";
+  const cur = S.jobs.find(x => x.id === S.jobId);
+  $("#btnForgetJob").classList.toggle("hidden", !(cur && cur.listed));
+  const ed = $("#editor");
+  if (ed.dataset.job && ed.dataset.job !== S.jobId) clearEditor("");
+  renderFiles(); renderEditList(); renderSteps(); renderResults(); renderPhotos();
+  if (S.formDirty && S.formJob === S.jobId && $("#form").childElementCount) {
+    $("#saveMsg").textContent = "저장하지 않은 설정이 있습니다.";
+  } else { renderForm(); S.formDirty = false; S.formJob = S.jobId; }
+}
+$("#form").addEventListener("input", () => { S.formDirty = true; S.formJob = S.jobId; });
+$("#form").addEventListener("change", () => { S.formDirty = true; S.formJob = S.jobId; });
+
+function renderFiles() {
+  const box = $("#fileCards");
+  box.innerHTML = "";
+  if (!S.job) return;
+  for (const dir of Object.keys(FOLDER_INFO)) {
+    const names = S.job.files[dir] || [];
+    const card = document.createElement("div");
+    card.className = "card";
+    card.innerHTML = `<h3>${esc(FOLDER_INFO[dir][0])} <span class="muted small">${esc(dir)}/</span></h3>
+      <div class="muted small">${esc(FOLDER_INFO[dir][1])}</div>
+      <ul class="files">${names.length ? names.map(n => "<li>" + esc(n) + "</li>").join("") : '<li class="muted">비어 있음</li>'}</ul>
+      <div class="drop">여기로 끌어 놓거나 눌러서 파일 고르기</div>
+      <input type="file" multiple class="hidden">
+      <div class="row"><button class="b" data-open="${esc(dir)}">폴더 열기</button><span class="small upmsg"></span></div>`;
+    const drop = $(".drop", card), input = $("input", card);
+    drop.onclick = () => input.click();
+    input.onchange = () => { upload(dir, Array.from(input.files), card); input.value = ""; };
+    drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
+    drop.ondragleave = () => drop.classList.remove("over");
+    drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); upload(dir, Array.from(e.dataTransfer.files), card); };
+    $("[data-open]", card).onclick = () => openFolder(dir);
+    box.appendChild(card);
+  }
+}
+const MAX_UPLOAD = 8 * 1024 ** 3;
+function nameProblem(n) {                    // the same rules as the program, said before the file is sent
+  if (!n || n.startsWith(".") || /[\\/:*?"<>|\x00-\x1f]/.test(n) || /[. ]$/.test(n) || n.length > 150 || /\.part$/i.test(n)
+      || /^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])(\..*)?$/i.test(n))
+    return "파일 이름을 쓸 수 없습니다: " + n + " (\\ / : * ? \" < > | 와 맨 앞의 점, con, nul, com1 같은 이름은 빼 주십시오)";
+  return "";
+}
+async function upload(dir, files, card) {
+  const msg = $(".upmsg", card), id = S.jobId, have = (S.job && S.job.files[dir]) || [];
+  let n = 0;
+  for (const f of files) {
+    const bad = nameProblem(f.name) || (f.size > MAX_UPLOAD ? f.name + ": 파일이 너무 큽니다 (8 GB 까지)" : "");
+    if (bad) { fail(new Error(bad)); continue; }
+    if (have.includes(f.name) && !confirm(f.name + " 이 이미 있습니다. 새 파일로 바꿀까요?")) continue;
+    msg.textContent = f.name + " 올리는 중 (" + (f.size / 1048576).toFixed(1) + " MB)";
+    try {
+      const r = await fetch("/api/upload?id=" + encodeURIComponent(id) + "&dir=" + encodeURIComponent(dir) + "&name=" + encodeURIComponent(f.name),
+        {method: "POST", headers: {"X-Key": KEY}, body: f});
+      let d = {}; try { d = await r.json(); } catch (e) { /* empty */ }
+      if (!r.ok) throw new Error(d.error || "올리지 못했습니다 (" + r.status + ")");
+      n += 1;
+    } catch (e) { msg.textContent = ""; fail(e); break; }
+  }
+  msg.textContent = "";
+  if (S.jobId === id) await loadJob();
+  if (n) toast("파일을 넣었습니다 (" + n + "개). 설계 파일이면 작업 설정에서 고른 뒤 저장하십시오.");
+}
+
+/* the settings form: [name, label, kind, hint] */
+const FORM = [
+  ["#렌즈"],
+  ["target_design", "타겟 렌즈 설계 파일", "design", "복원의 목표가 되는 렌즈"],
+  ["slim_design", "슬림 렌즈 설계 파일", "design", "복원할 영상을 찍는 렌즈"],
+  ["materials", "재질 파일", "materials", "기본 유리 목록에 없는 재질 (플라스틱, 특수 재질 등) 이 있는 설계에만 필요합니다 (표준 유리나 숫자로 적힌 모델 유리뿐이면 비워 둠)"],
+  ["#센서"],
+  ["sensor_name", "센서 이름", "text", "자유롭게 (영문과 숫자)"],
+  ["pixel_pitch_um", "화소 크기 (µm)", "number", "화소 수는 지금 4000 x 3000 만 됩니다"],
+  ["#판정 기준"],
+  ["mtf_lp_mm", "판정 주파수 (lp/mm)", "number", ""],
+  ["pass_ratio", "합격 비율", "number", "복원 MTF 가 타겟 렌즈의 이 비율 이상이면 합격 (0.90 = 90 %)"],
+  ["goal_ratio", "목표 비율", "number", "합격에는 안 씀 (기록용 표시)"],
+  ["overshoot_limit_pct", "경계 옆 넘침 한도 (%)", "number", "경계 높이에 대한 %"],
+  ["side_lobe_clamp", "곁봉우리 깎기", "bool", "복원 영상의 경계 바로 옆 봉우리를 깎는 마지막 단계 (학습 없음)"],
+  ["#계산"],
+  ["device", "계산 장치", "device", "auto: 쓸 수 있으면 GPU. 실행할 때 따로 고르면 그것이 앞섭니다"],
+  ["threads", "프로세서 스레드 수", "number", "컴퓨터 부담을 줄이려면 낮춥니다"],
+  ["minutes_per_stage", "한 단계가 한 번에 도는 시간 (분)", "number", "넘으면 그 단계를 알아서 이어 돌립니다 (3 분 이상)"],
+  ["work", "결과 폴더 이름", "text", "렌즈나 센서를 바꿔 다시 돌릴 때는 새 이름 (예: work_02)"],
+];
+function renderForm() {
+  const box = $("#form");
+  if (!S.job) { box.innerHTML = ""; return; }
+  const v = S.job.values, files = S.job.files;
+  let html = "";
+  for (const row of FORM) {
+    if (row[0].startsWith("#")) { html += `<div class="group">${esc(row[0].slice(1))}</div>`; continue; }
+    const [name, label, kind, hint] = row;
+    const val = v[name];
+    let input = "";
+    if (kind === "design") {
+      const opts = (files.designs || []).filter(n => /\.(zmx|seq|ya?ml)$/i.test(n)).map(n => "designs/" + n);
+      const cur = val === null || val === undefined ? "" : String(val);
+      if (cur && !opts.includes(cur)) opts.unshift(cur);
+      input = `<select data-name="${name}">` + (cur ? "" : '<option value="">고르십시오</option>') +
+        opts.map(o => `<option value="${esc(o)}"${o === cur ? " selected" : ""}>${esc(o)}${o === cur && !(files.designs || []).includes(o.replace(/^designs\//, "")) ? " (파일 없음)" : ""}</option>`).join("") + "</select>";
+    } else if (kind === "materials") {
+      const have = (files.materials || []).filter(n => /\.(agf|csv)$/i.test(n)).map(n => "materials/" + n);
+      const cur = Array.isArray(val) ? val.map(String) : (val ? [String(val)] : []);
+      const all = have.concat(cur.filter(c => !have.includes(c)));
+      input = `<div class="checks" data-name="${name}">` + (all.length ? all.map(o => `<label><input type="checkbox" value="${esc(o)}"${cur.includes(o) ? " checked" : ""}> ${esc(o)}${have.includes(o) ? "" : " (폴더나 다른 곳)"}</label>`).join("")
+        : '<span class="muted small">materials 폴더에 .agf 나 .csv 가 없습니다</span>') + "</div>";
+    } else if (kind === "bool") {
+      input = `<label><input type="checkbox" data-name="${name}"${val === false ? "" : " checked"}> 켬</label>`;
+    } else if (kind === "device") {
+      const opts = ["auto", "gpu", "cpu"]; const cur = val ? String(val) : "auto";
+      if (!opts.includes(cur)) opts.push(cur);
+      input = `<select data-name="${name}">` + opts.map(o => `<option value="${esc(o)}"${o === cur ? " selected" : ""}>${esc(o)}</option>`).join("") + "</select>";
+    } else {
+      input = `<input type="text" data-name="${name}" value="${esc(val === null || val === undefined ? "" : val)}"${kind === "number" ? ' inputmode="decimal" style="max-width:160px"' : ""}>`;
+    }
+    let note = hint;
+    if (name === "materials" && (S.job.own_materials || []).length)
+      note += ". 주의: 이 작업 파일에는 " + S.job.own_materials.map(r => LENS_WORDS[r] || r).join(", ") + " 에 따로 적은 materials 가 있어, 그 렌즈에는 이 목록 대신 그것을 씁니다 (바꾸려면 '파일 직접 고치기')";
+    html += `<div>${esc(label)}</div><div>${input}</div>` + (note ? `<div class="hint">${esc(note)}</div>` : "");
+  }
+  if (!S.job.sensor_found) html += `<div class="hint" style="color:var(--red)">센서 파일이 없습니다: ${esc(S.job.sensor_file)}</div>`;
+  box.innerHTML = html;
+  $("#saveMsg").textContent = "";
+}
+function same(a, b) {
+  if (Array.isArray(a) || Array.isArray(b)) return JSON.stringify(a || []) === JSON.stringify(b || []);
+  if (typeof a === "number" || typeof b === "number") return Number(a) === Number(b) && String(b).trim() !== "";
+  return String(a === null || a === undefined ? "" : a) === String(b === null || b === undefined ? "" : b);
+}
+$("#btnSave").onclick = async () => {
+  if (!S.job) return;
+  const v = S.job.values, changed = {};
+  for (const el of document.querySelectorAll("#form [data-name]")) {
+    const name = el.dataset.name;
+    let val;
+    if (el.classList.contains("checks")) val = Array.from(el.querySelectorAll("input:checked")).map(x => x.value);
+    else if (el.type === "checkbox") val = el.checked;
+    else val = el.value.trim();
+    if (name === "materials" && (v[name] === null || v[name] === undefined) && val.length === 0) continue;
+    if (name === "side_lobe_clamp" && (v[name] === null || v[name] === undefined) && val === true) continue;
+    if (!same(v[name], val)) changed[name] = val;
+  }
+  if (!Object.keys(changed).length) { $("#saveMsg").textContent = "바뀐 값이 없습니다."; return; }
+  const id = S.jobId;
+  try {
+    const d = await api("/api/job/values", {json: {id: id, values: changed}});
+    if (id !== S.jobId) return;
+    S.job = d; S.formDirty = false;
+    if ($("#editor").dataset.job === id) clearEditor("설정을 저장했으니 고치던 파일은 다시 여십시오.");
+    renderJob(); $("#saveMsg").textContent = "저장했습니다 (" + Object.keys(changed).length + "개 항목).";
+  } catch (e) { fail(e); }
+};
+
+/* the text editor keeps which job and which version of the file it holds: a save goes to that file only, and only if the file
+   was not changed since it was opened */
+function clearEditor(msg) {
+  const ed = $("#editor");
+  ed.value = ""; delete ed.dataset.path; delete ed.dataset.job; delete ed.dataset.hash;
+  $("#editMsg").textContent = msg || "";
+}
+function renderEditList() {
+  const sel = $("#editSelect");
+  const keep = sel.value;
+  sel.innerHTML = S.job ? S.job.editable.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join("") : "";
+  if (S.job && S.job.editable.includes(keep)) sel.value = keep;
+}
+$("#btnEditLoad").onclick = async () => {
+  const id = S.jobId;
+  try { const d = await api("/api/text?id=" + encodeURIComponent(id) + "&p=" + encodeURIComponent($("#editSelect").value));
+    if (id !== S.jobId) return;
+    const ed = $("#editor");
+    ed.value = d.text; ed.dataset.path = d.path; ed.dataset.job = id; ed.dataset.hash = d.hash;
+    $("#editMsg").textContent = d.path + " 를 열었습니다."; } catch (e) { fail(e); }
+};
+$("#btnEditSave").onclick = async () => {
+  const ed = $("#editor"), p = ed.dataset.path, id = ed.dataset.job;
+  if (!p || !id) { fail(new Error("먼저 파일을 여십시오")); return; }
+  if (id !== S.jobId) { clearEditor(""); fail(new Error("다른 작업의 파일이었습니다. 이 작업의 파일을 다시 여십시오.")); return; }
+  try { const d = await api("/api/text", {json: {id: id, path: p, text: ed.value, hash: ed.dataset.hash}});
+    ed.dataset.hash = d.hash; $("#editMsg").textContent = p + " 를 저장했습니다."; S.formDirty = false; await loadJob(); }
+  catch (e) { fail(e); }
+};
+
+/* ---------- 3. run ---------- */
+function fillStageSelects() {
+  for (const id of ["#runFirst", "#runLast"]) {
+    const el = $(id), keep = el.value;
+    el.innerHTML = STAGES.map(s => `<option value="${esc(s)}">${esc(STAGE_WORDS[s] || s)}</option>`).join("");
+    el.value = STAGES.includes(keep) ? keep : (id === "#runFirst" ? STAGES[0] : STAGES[STAGES.length - 1]);
+  }
+  renderSteps();
+}
+function fullPlan(first, last) {
+  const out = [];
+  for (const s of STAGES.slice(STAGES.indexOf(first), STAGES.indexOf(last) + 1)) {
+    if (PER_LENS.includes(s)) { out.push([s, "target"], [s, "slim"]); } else out.push([s, null]);
+  }
+  return out;
+}
+const pct = f => (f === null || f === undefined) ? "" : Math.round(100 * Math.max(0, Math.min(1, f))) + " %";
+const isLive = r => !!(r && r.kind === "run" && r.job === S.jobId && r.steps && r.steps.length);
+const FLOW_KINDS = ["run", "whole"];         // commands that go through steps and show how far they are in a box of their own
+function renderSteps() {
+  const r = S.run, live = isLive(r), L = (live && r.live) || {};
+  const part = $("#partRun").open;
+  const steps = live ? r.steps : fullPlan(part ? $("#runFirst").value : STAGES[0], part ? $("#runLast").value : STAGES[STAGES.length - 1])
+    .map(x => [x[0], x[1], STAGE_WORDS[x[0]] + (x[1] ? " (" + LENS_WORDS[x[1]] + ")" : "")]);
+  const at = live && r.progress ? r.progress.at : -1;
+  const files = {};                            // without a run: what the work folder holds
+  for (const w of (!live && S.watch && S.watchJob === S.jobId ? S.watch.steps : [])) files[w.stage + ":" + (w.lens || "")] = w.state;
+  let had = 0;
+  $("#steps").innerHTML = steps.map((s, i) => {
+    let cls = "", tail = "";
+    if (live) {
+      cls = i < at ? "done" : i === at && r.running ? "now" : "";
+      const d = L.durations ? L.durations[i] : null;
+      if (cls === "done") tail = " ✓" + (d !== null && d !== undefined ? ` <span class="muted small">${esc(clock(d))}</span>` : "");
+      if (cls === "now" && L.step_fraction !== null && L.step_fraction !== undefined)
+        tail = ` <span class="muted small">${pct(L.step_fraction)}</span><span class="mini"><i style="width:${(100 * L.step_fraction).toFixed(1)}%"></i></span>`;
+      if (i === at && !r.running) { cls = "part"; tail = ` <span class="muted small">${r.stopped ? "여기서 멈춤" : "여기서 끝나지 않음"}</span>`; }
+    } else {
+      const st = files[s[0] + ":" + (s[1] || "")];
+      if (st === "done") { cls = "done"; tail = " ✓"; had += 1; } else if (st === "part") { cls = "part"; tail = ' <span class="muted small">하다 멈춤</span>'; had += 1; }
+    }
+    return `<li class="${cls}"><span class="n">${i + 1}</span>${esc(s[2])}${tail}</li>`;
+  }).join("");
+  $("#stepsNote").textContent = live ? "" : had ? "✓ = 결과 폴더에 그 단계의 결과가 있습니다. 실행하면 끝난 부분은 건너뛰고 나머지를 돕니다." : "";
+}
+$("#runFirst").onchange = renderSteps; $("#runLast").onchange = renderSteps; $("#partRun").ontoggle = renderSteps;
+fillStageSelects();
+$("#btnDesign").onclick = () => startRun({kind: "design", id: S.jobId});
+function runFlow(first, last) {
+  if (S.info && !S.info.all_ready && !confirm("필요한 패키지가 다 있지 않습니다 (1. 준비 에서 설치). 그래도 실행할까요?")) return;
+  startRun({kind: "run", id: S.jobId, first: first, last: last, device: $("#runDevice").value});
+}
+$("#btnRun").onclick = () => runFlow(STAGES[0], STAGES[STAGES.length - 1]);
+$("#btnRunPart").onclick = () => {
+  const a = $("#runFirst").value, b = $("#runLast").value;
+  if (STAGES.indexOf(a) > STAGES.indexOf(b)) { fail(new Error("시작 단계가 끝 단계보다 뒤에 있습니다")); return; }
+  runFlow(a, b);
+};
+$("#btnToWatch").onclick = () => showTab("watch");
+
+/* is the command alive: [class, words] from the signs of life (a line of output, or the beat the working process sends) */
+function alive(st) {                          // [colour, words, why red]: a process that answers is alive, which is not the same as working
+  const L = st.live || {}, has = x => x !== null && x !== undefined;
+  if (!st.running) return ["", "", ""];
+  if (st.kind === "setup") return ["ok", !has(L.quiet_s) ? "" : "마지막 출력 " + clock(L.quiet_s) + " 전 (큰 파일을 받는 동안은 몇 분 조용할 수 있음)", ""];
+  const s = L.sign_s;
+  if (!has(s)) return ["", "", ""];
+  if (s >= 90) return ["bad", clock(s) + "째 신호가 없습니다", "quiet"];
+  if (s >= 20) return ["warn", "신호를 기다리는 중 (" + Math.round(s) + "초째 조용함)", ""];
+  const idle = L.idle_s;                         // seconds without processor use and without a new line (the signs go on all the same)
+  if (has(idle) && idle >= 300) return ["bad", "살아 있지만 " + clock(idle) + "째 프로세서를 쓰지 않고 새 줄도 없습니다", "idle"];
+  if (has(idle) && idle >= 60) return ["warn", "살아 있음, 다만 " + clock(idle) + "째 프로세서를 거의 쓰지 않고 새 줄도 없음", ""];
+  const cpu = has(L.cpu) ? ", 프로세서 " + L.cpu.toFixed(1) + " 코어 사용" : "";
+  return ["ok", (has(L.cpu) && L.cpu >= 0.05 ? "계산 중" : "살아 있음") + " (마지막 신호 " + Math.round(s) + "초 전" + cpu + ")", ""];
+}
+const STUCK_WORDS = {
+  quiet: "오랫동안 신호가 없습니다. 컴퓨터가 잠들었거나 프로그램이 멈췄을 수 있습니다. 멈춘 것 같으면 아래 '멈춤' 을 누르고 다시 실행하십시오: 끝난 부분은 건너뛰고 이어서 돕니다.",
+  idle: "프로그램이 살아 있지만 5분 넘게 프로세서를 쓰지 않았고 새 줄도 없습니다. 멈춘 것으로 보입니다 (드물게 저장 장치나 다른 프로그램을 기다리는 것일 수도 있습니다). 아래 '멈춤' 을 누르고 다시 실행하면 끝난 부분은 건너뛰고 이어서 돕니다."};
+function setBar(el, running, f, rc) {        // a bar: the part that is done; stripes while running with nothing known; green or red at the end
+  const known = f !== null && f !== undefined;
+  const cls = "gauge" + (running ? (known ? "" : " busy") : rc === 0 ? " ok" : " bad");
+  if (el.className !== cls) el.className = cls;
+  el.firstElementChild.style.width = (100 * Math.max(0, Math.min(1, running ? (known ? f : 0) : rc === 0 ? 1 : known ? f : 1))).toFixed(1) + "%";
+}
+function renderLive(st) { liveInto("lv", $("#liveBox"), isLive(st), st); liveInto("wl", $("#wlBox"), isWhole(st), st); }
+function liveInto(pre, box, mine, st) {       // the box of a run that goes through steps: 'lv' the flow (3. 실행), 'wl' a range of the sensor (복원 비교)
+  if (!mine) { box.classList.add("hidden"); return; }
+  const el = n => $("#" + pre + n);
+  const L = st.live || {}, p = st.progress || {at: 0, total: 0, repeat: 1};
+  const over = p.at >= p.total, [cls, words, why] = alive(st), has = x => x !== null && x !== undefined;
+  const state = st.running ? "" : st.stopped ? "멈춤" : st.rc === 0 ? "끝남" : "끝나지 않음 (아래 명령 출력의 마지막 줄을 보십시오)";
+  setBar(el("Bar"), st.running, L.fraction, st.rc);
+  el("Pct").textContent = pct(L.fraction);
+  el("Time").textContent = "경과 " + clock(st.elapsed_s) + (st.running && has(L.left_s) ? ", 남은 시간 약 " + roughly(L.left_s) + " (어림)" : "") + (state ? ", " + state : "");
+  const step = !over && st.steps[p.at];
+  el("StepLine").classList.toggle("hidden", !step);
+  if (step) {
+    el("StepN").textContent = "지금 단계 " + (p.at + 1) + " / " + p.total;
+    el("StepName").textContent = step[2] + (p.repeat > 1 ? " (이어 돌기 " + p.repeat + "번째)" : "");
+    setBar(el("StepGauge"), st.running, st.running ? L.step_fraction : (L.step_fraction || 0), st.running ? null : 1);
+    el("StepPct").textContent = pct(L.step_fraction);
+    el("StepTime").textContent = has(L.step_s) ? "이 단계 " + clock(L.step_s) : "";
+  }
+  el("DoingLine").classList.toggle("hidden", !(step && L.doing));
+  el("DoingLine").firstElementChild.textContent = st.running ? "하는 일" : "하던 일";
+  el("Doing").textContent = (L.doing || "") + (L.doing && L.doing_s > 20 ? " (" + clock(L.doing_s) + "째)" : "");
+  el("AliveLine").classList.toggle("hidden", !st.running);
+  const a = el("Alive");
+  a.className = "alive " + cls; a.textContent = words;
+  el("Stuck").classList.toggle("hidden", !(st.running && cls === "bad"));
+  if (st.running && cls === "bad") el("Stuck").textContent = STUCK_WORDS[why] || STUCK_WORDS.quiet;
+  el("Hint").classList.toggle("hidden", !(st.running && cls !== "bad" && !has(L.left_s) && !over));
+  el("Last").textContent = L.last_line ? "마지막 출력: " + L.last_line : ""; el("Last").title = L.last_line || "";
+  box.classList.remove("hidden");
+}
+function roughly(s) { s = Math.max(0, s); if (s < 90) return "1분"; const m = Math.round(s / 60); return m < 60 ? m + "분" : Math.floor(m / 60) + "시간 " + (m % 60) + "분"; }
+for (const b of document.querySelectorAll("[data-clean]")) b.onclick = () => {
+  const what = b.dataset.clean;
+  const words = {slim: "슬림 렌즈의 결과 (그 렌즈의 광선추적 표 포함) 와 두 렌즈에 걸친 결과", target: "타겟 렌즈의 결과 (그 렌즈의 광선추적 표 포함) 와 두 렌즈에 걸친 결과",
+    results: "광선추적 표를 뺀 모든 결과", all: "결과 폴더의 모든 결과 (광선추적 표까지)"}[what];
+  if (!confirm(words + "를 지웁니다. 되돌릴 수 없습니다. 지울까요?")) return;
+  startRun({kind: "clean", id: S.jobId, what: what});
+};
+
+async function startRun(body) {
+  if (body.id !== undefined && !body.id) { fail(new Error("먼저 2. 작업과 파일 에서 작업을 고르거나 만드십시오")); return; }
+  try {
+    const st = await api("/api/run", {json: body});
+    S.runId = st.run_id; S.logNext = 0; S.logCount = 0; $("#log").textContent = "";
+    openLog(!FLOW_KINDS.includes(st.kind));     // a run that goes through steps shows how far it is in its own box: the raw output stays one click away
+    if (st.kind === "whole") WH.follow = (st.extra && st.extra.set) || "";
+    applyRun(st);
+    if (st.kind === "run" && !$("#tab-run").hidden) $("#liveBox").scrollIntoView({block: "center", behavior: "smooth"});
+    if (st.kind === "whole" && !$("#tab-view").hidden) $("#wlBox").scrollIntoView({block: "center", behavior: "smooth"});
+    schedule(300);
+  } catch (e) { fail(e); }
+}
+function openLog(open) {
+  $("#log").classList.toggle("hidden", !open);
+  document.body.classList.toggle("logopen", !!open);
+  $("#btnLogToggle").textContent = open ? "출력 접기" : "출력 보기";
+}
+$("#btnLogToggle").onclick = () => openLog($("#log").classList.contains("hidden"));
+$("#btnStop").onclick = async () => {
+  if (!confirm("돌고 있는 명령을 멈출까요? 전체 흐름은 다시 실행하면 이어서 돕니다.")) return;
+  try { await api("/api/stop", {json: {}}); } catch (e) { fail(e); }
+};
+$("#btnLogs").onclick = async () => {
+  try { await api("/api/open", {json: S.run && S.run.job ? {id: S.run.job, what: "logs"} : {what: "jobs_logs"}}); } catch (e) { fail(e); }
+};
+
+function clock(s) { s = Math.round(s || 0); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + "시간 " : "") + (h || m ? m + "분 " : "") + x + "초"; }
+function applyRun(st) {
+  const log = $("#log");
+  if (st.kind) {
+    const near = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+    if (st.first > S.logNext && S.logNext > 0) log.append("... (앞부분은 로그 파일에 있습니다)\n");
+    if (st.lines && st.lines.length) { log.append(st.lines.join("\n") + "\n"); S.logCount += st.lines.length; }
+    if (S.logCount > 6000) { const t = log.textContent; log.textContent = t.slice(t.length - 400000); S.logCount = 3000; }
+    S.logNext = st.next;
+    if (near) log.scrollTop = log.scrollHeight;
+  }
+  S.run = st;
+  const dot = $("#runDot"), lab = $("#runLabel"), bar = $("#runBar"), sign = $("#runAlive");
+  if (!st.kind) {
+    dot.className = "dot"; lab.textContent = "돌고 있는 명령 없음"; $("#runProg").textContent = ""; $("#runTime").textContent = ""; sign.textContent = ""; sign.className = "small alive";
+    bar.className = "gauge hidden"; $("#btnStop").classList.add("hidden"); renderLive(st); whState(); return;
+  }
+  let state;
+  if (st.running) state = "돌고 있음";
+  else if (st.stopped) state = "멈춤";
+  else if (st.rc === 0) state = "끝남";
+  else if (FLOW_KINDS.includes(st.kind) && st.rc === 2) state = "단계가 끝나지 않음 (출력을 보십시오)";
+  else state = "실패 (종료 코드 " + st.rc + ": 출력의 마지막 줄을 보십시오)";
+  dot.className = "dot " + (st.running ? "on" : st.rc === 0 ? "ok" : "bad");
+  const other = st.job && st.job !== S.jobId ? (S.jobs || []).find(j => j.id === st.job) : null;
+  lab.textContent = st.label + (st.job && st.job !== S.jobId ? " (다른 작업" + (other ? ": " + other.name : "") + ")" : "") + ": " + state;
+  const p = st.progress, L = st.live || {};
+  const known = L.fraction !== null && L.fraction !== undefined;
+  /* the thin bar over the drawer: the part of the whole run that is done; stripes while nothing can be said about how far it is */
+  setBar(bar, st.running, known ? L.fraction : null, st.rc);
+  $("#runProg").textContent = p && p.total ? (p.at >= p.total ? "모든 단계 끝" : "단계 " + (p.at + 1) + "/" + p.total + " " + st.steps[p.at][2]
+    + (L.step_fraction !== null && L.step_fraction !== undefined ? " " + pct(L.step_fraction) : "") + (p.repeat > 1 ? " (이어 돌기 " + p.repeat + ")" : "")) + (known ? ", 전체 " + pct(L.fraction) : "") : "";
+  const [cls, words] = alive(st);
+  sign.className = "small alive " + cls; sign.textContent = words;
+  $("#runTime").textContent = clock(st.elapsed_s) + (st.running && L.left_s !== null && L.left_s !== undefined ? " (남은 시간 약 " + roughly(L.left_s) + ")" : "");
+  $("#btnStop").classList.toggle("hidden", !st.running);
+  for (const b of ["#btnRun", "#btnRunPart", "#btnDesign", "#btnFind", "#btnSetupAuto", "#btnSetupGpu", "#btnSetupCpu", "#btnCheck"]) $(b).disabled = !!st.running;
+  if (S.noGpuBuild) $("#btnSetupGpu").disabled = true;
+  renderSteps();
+  renderLive(st);
+  whState();
+  watchTick(st);
+}
+let pollTimer = null;
+function schedule(ms) { clearTimeout(pollTimer); pollTimer = setTimeout(poll, ms !== undefined ? ms : (S.run && S.run.running ? 1000 : 4000)); }
+async function poll() {
+  try {
+    const was = S.run && S.run.running;
+    let st = await api("/api/run?since=" + S.logNext);
+    S.fails = 0; $("#offline").classList.add("hidden");
+    if (S.runId && st.run_id && st.run_id < S.runId) { schedule(); return; }      // an answer about an earlier command
+    if (st.run_id !== S.runId) {                     // a command this page did not start (another tab): its output from the start
+      S.runId = st.run_id; S.logCount = 0; $("#log").textContent = "";
+      if (S.logNext) { S.logNext = 0; st = await api("/api/run?since=0"); }
+    }
+    applyRun(st);
+    if (was && !st.running && st.run_id === S.runId) await finished(st);
+  } catch (e) {
+    S.fails += 1;
+    if (S.fails >= 3) $("#offline").classList.remove("hidden");
+  }
+  schedule();
+}
+function runEndWords(st) {                     // where to look after a run: the verdict is there only when the last stage was run
+  const last = st.steps && st.steps.length ? st.steps[st.steps.length - 1] : null;
+  if (!last || last[0] === STAGES[STAGES.length - 1]) return " 4. 결과 와 복원 비교 에서 보십시오.";
+  return " '" + last[2] + "' 단계까지 돌았습니다 (판정은 아직). 살펴보기 에서 만든 것을 보십시오.";
+}
+async function finished(st) {
+  try {
+    if (st.kind === "setup" || st.kind === "check") await loadInfo();
+    if (st.job && st.job === S.jobId) await loadJob();
+  } catch (e) { /* shown by the next poll */ }
+  if (st.kind === "whole" && st.job === S.jobId) {      // the range that was made (or as much of it as there is) is shown
+    if (st.extra && st.extra.set) V.want = st.extra.set;
+    WH.follow = ""; vwLoad(true);
+  }
+  if (st.stopped) toast("멈췄습니다.");
+  else if (st.rc === 0) toast(st.label + ": 끝났습니다." + (st.kind === "run" ? runEndWords(st) : st.kind === "whole" ? " 복원 비교 의 그림에서 보십시오." : st.kind === "design" ? " 4. 결과 의 설계 확인표를 보십시오." : st.kind === "chartfind" ? " 아래에 결과가 있습니다." : ""));
+  else {
+    const log = $("#log");
+    const hint = /lensrestore clean/.test(log.textContent.slice(-4000)) ? "화면에서는 3. 실행 아래 '결과 지우기' 에서 '모두' 를 누르면 같은 일을 합니다 (또는 2. 작업과 파일 의 '결과 폴더 이름' 을 새 이름으로)." : "";
+    if (hint) { log.append("[화면] " + hint + "\n"); log.scrollTop = log.scrollHeight; }
+    toast(st.label + ": 실패했습니다. 아래 명령 출력의 마지막 줄을 보십시오." + (hint ? " " + hint : ""), true);
+  }
+}
+
+/* ---------- what every step has made so far ---------- */
+const W_STATE = {done: ["ok", "끝남"], part: ["warn", "하다 멈춤"], none: ["na", "아직 없음"]};
+const W = {els: {}, job: "", keys: "", opened: false, at: 0, seq: 0, step: -1};
+function picUrl(set, layer, side, box, gain) {
+  let u = "/api/view/pic?id=" + encodeURIComponent(S.jobId) + "&set=" + encodeURIComponent(set) + "&layer=" + encodeURIComponent(layer) + "&max=" + (side || 0);
+  if (box) u += "&x0=" + box[0] + "&y0=" + box[1] + "&x1=" + box[2] + "&y1=" + box[3];
+  if (gain) u += "&gain=" + gain;
+  return u + "&t=" + encodeURIComponent(KEY);
+}
+async function loadWatch(quiet) {
+  const id = S.jobId, seq = ++W.seq;
+  W.at = Date.now();
+  if (!id) { S.watch = null; S.watchJob = ""; renderWatch(); return; }
+  try {
+    const d = await api("/api/watch?id=" + encodeURIComponent(id));
+    if (seq !== W.seq || id !== S.jobId) return;            // a newer answer is on its way, or another job was chosen
+    S.watch = d; S.watchJob = id; W.at = Date.now();
+    renderWatch(); renderSteps();
+  } catch (e) { if (!quiet) fail(e); }
+}
+function watchFill(el, s) {
+  const [cls, word] = s.now ? ["now", "지금 도는 중"] : (W_STATE[s.state] || W_STATE.none);
+  let h = "";
+  for (const n of s.notes || []) h += `<div class="note${n.bad ? " red" : ""}">${n.lens ? esc(LENS_WORDS[n.lens] || n.lens) + ": " : ""}${esc(n.what)}</div>`;
+  if (s.pictures && s.pictures.length) {
+    h += '<div class="thumbs">' + s.pictures.map(q => q.src === "view"
+      ? `<figure><img loading="lazy" class="px" src="${esc(picUrl(q.set, q.layer, 256))}" data-set="${esc(q.set)}" alt="" title="누르면 복원 비교에서 엽니다"><figcaption>${esc(q.title)}</figcaption></figure>`
+      : `<figure><img loading="lazy"${/\/roi_/.test(q.p) ? ' class="px"' : ""} src="${esc(fileUrl(q.p, "work"))}" alt=""><figcaption>${esc(q.title)}</figcaption></figure>`).join("") + "</div>";
+    if (s.more) h += `<div class="muted small" style="margin-top:6px">그 밖에 ${esc(s.more)}개는 결과 폴더에 있습니다.</div>`;
+  }
+  for (const x of s.texts || []) h += `<details class="wtext" data-p="${esc(x.p)}"${x.md ? ' data-md="1"' : ""}><summary>${x.lens ? esc(LENS_WORDS[x.lens] || x.lens) + ": " : ""}${esc(x.title)}</summary><div class="mdbox muted small">읽는 중...</div></details>`;
+  if ((s.stage === "scenes" || s.stage === "restore") && s.state !== "none") h += '<div class="row"><button class="b toView">복원 비교에서 크게 보기</button></div>';
+  if (!h) h = '<p class="muted small">' + (s.state === "none" ? "아직 만든 것이 없습니다." : "보여 줄 그림은 없습니다 (숫자 표와 계산 자료를 만드는 단계).") + "</p>";
+  el.innerHTML = `<summary><span class="tag ${cls}">${word}</span><span class="name">${esc(s.words)}</span><span class="sum">${esc(s.summary || "")}</span><span class="when">${esc(s.when || "")}</span></summary><div class="in">${h}</div>`;
+}
+function renderWatch() {
+  const body = $("#watchBody"), d = S.watch;
+  if (!S.jobId || !d || S.watchJob !== S.jobId) {
+    body.innerHTML = '<p class="muted">' + (S.jobId ? "읽는 중..." : "먼저 2. 작업과 파일 에서 작업을 고르거나 만드십시오.") + "</p>";
+    W.els = {}; W.keys = ""; $("#watchNote").textContent = ""; return;
+  }
+  const keyOf = s => s.stage + ":" + (s.lens || ""), keys = d.steps.map(keyOf).join("|");
+  if (W.job !== S.jobId || W.keys !== keys) { body.innerHTML = ""; W.els = {}; W.keys = keys; W.opened = W.job === S.jobId && W.opened; W.job = S.jobId; }
+  let open = null;                              // opened once: the step that runs now, else the last one that has made something
+  for (const s of d.steps) {
+    const k = keyOf(s), sig = JSON.stringify(s);
+    let el = W.els[k];
+    if (!el) { el = document.createElement("details"); el.className = "card wstep"; W.els[k] = el; body.appendChild(el); }
+    if (el.dataset.sig !== sig) { watchFill(el, s); el.dataset.sig = sig; }
+    el.classList.toggle("now", !!s.now);
+    if (s.now) open = k; else if (s.state !== "none" && !(open && W.els[open].classList.contains("now"))) open = k;
+  }
+  if (!W.opened && open) { W.els[open].open = true; W.opened = true; }
+  const t = new Date(W.at), two = x => String(x).padStart(2, "0");
+  $("#watchNote").textContent = (d.there ? "결과 폴더: " + d.work : "결과 폴더가 아직 없습니다 (3. 실행 에서 전체 흐름을 돌리면 생깁니다)") + ", " + two(t.getHours()) + ":" + two(t.getMinutes()) + ":" + two(t.getSeconds()) + " 에 읽음";
+}
+async function watchText(d) {
+  if (d.dataset.got || !d.open) return;
+  const box = d.querySelector("div");
+  try {
+    const r = await fetch(fileUrl(d.dataset.p, "work"));
+    if (!r.ok) throw new Error("파일을 읽지 못했습니다 (" + r.status + ")");
+    const text = await r.text();
+    d.dataset.got = "1";
+    if (d.dataset.md) { box.className = "mdbox"; box.innerHTML = md(text); } else { box.outerHTML = '<pre class="sheet">' + esc(text) + "</pre>"; }
+  } catch (e) { if (box) box.textContent = e.message || String(e); }
+}
+$("#watchBody").addEventListener("click", e => {
+  const x = e.target;
+  if (x.tagName === "IMG") {
+    if (x.dataset.set) { V.want = x.dataset.set; showTab("view"); return; }
+    $("#zoomImg").src = x.src; $("#zoom").classList.remove("hidden");
+  } else if (x.classList.contains("toView")) showTab("view");
+});
+$("#watchBody").addEventListener("toggle", e => { if (e.target.classList && e.target.classList.contains("wtext")) watchText(e.target); }, true);
+$("#btnWatchReload").onclick = () => loadWatch();
+function watchTick(st) {                       // with every state of the run: the two tabs follow a run of this job while they are shown
+  const flow = isLive(st), whole = isWhole(st), at = (flow || whole) && st.progress ? st.progress.at : -1;
+  const stepped = (flow || whole) && at !== W.step;
+  W.step = at;
+  if (!(flow || whole) || !st.running) return;
+  if (flow && !$("#tab-watch").hidden && $("#watchAuto").checked && (stepped || Date.now() - W.at >= 10000)) loadWatch(true);
+  if (!$("#tab-view").hidden && (stepped || Date.now() - V.at >= 10000)) vwLoad(true);
+}
+
+/* ---------- comparison view: the layers of a picture set on one pixel grid, moved and enlarged together ---------- */
+const VW_USUAL = ["before", "after", "target", "res_after"];
+const V = {meta: null, job: "", at: 0, seq: 0, set: null, stamp: "", stampAt: 0, stampStep: -1, want: "", chosen: VW_USUAL.slice(), mode: localStorage.getItem("lr_vmode") || "side", gain: 8,
+  bmp: {}, err: {}, tag: {}, z: 1, cx: 0, cy: 0, cross: null, flip: "", a: "", b: "", split: 0.5, raf: 0, statsTimer: 0, statsTag: "", statsAsk: "", mini: null, spots: [], cov: {}, det: {}, dtag: {}, detTimer: 0};
+try { const c = JSON.parse(localStorage.getItem("lr_vlayers") || "null"); if (Array.isArray(c) && c.length) V.chosen = c.map(String); } catch (e) { /* the usual four */ }
+if (!["side", "flip", "split"].includes(V.mode)) V.mode = "side";
+$("#vwMode").value = V.mode;
+const vwRes = k => !!(V.meta && V.meta.residuals.includes(k));
+function vwOpen() { if (!V.meta || V.job !== S.jobId || Date.now() - V.at > 3000) vwLoad(true); else vwRender(); }
+async function vwLoad(quiet) {
+  const id = S.jobId, seq = ++V.seq;
+  V.at = Date.now();
+  if (!id) { V.meta = null; V.job = ""; vwRender(); return; }
+  try {
+    const d = await api("/api/view/meta?id=" + encodeURIComponent(id));
+    if (seq !== V.seq || id !== S.jobId) return;
+    if (V.job !== id) vwDrop(true);                 // another job: nothing of the one before is kept
+    V.meta = d; V.job = id; V.at = Date.now();
+    vwRender();
+  } catch (e) { if (!quiet) fail(e); }
+}
+function vwDrop(all) {                          // the pictures held for the set that was shown
+  for (const k of Object.keys(V.bmp)) { try { V.bmp[k].close(); } catch (e) { /* gone */ } }
+  for (const k of Object.keys(V.det)) vwDetDrop(k);
+  V.bmp = {}; V.err = {}; V.tag = {}; V.cov = {}; V.dtag = {};
+  if (all) { V.set = null; V.stamp = ""; }
+}
+function vwRender() {
+  const m = V.meta, sets = m && V.job === S.jobId ? m.sets : [];
+  if (WH.follow && sets.some(q => q.id === WH.follow)) { V.want = WH.follow; WH.follow = ""; }      // the range that was just started: shown as soon as it has a picture
+  const broken = m && V.job === S.jobId && m.unreadable && m.unreadable.length ? m.unreadable : null;
+  $("#vwBroken").classList.toggle("hidden", !broken);
+  if (broken) $("#vwBroken").textContent = "읽지 못한 파일: " + broken.join(", ") + ". 이 글이 계속 보이면 파일이 잘린 것입니다. 3. 실행 에서 다시 실행하면 그 단계가 그 부분을 다시 만듭니다.";
+  $("#vwEmpty").classList.toggle("hidden", sets.length > 0);
+  $("#vwBody").classList.toggle("hidden", !sets.length);
+  if (!sets.length) { vwDrop(true); whRender(); return; }
+  const cur = sets.find(s => s.id === V.want) || (V.set && sets.find(s => s.id === V.set.id)) || sets[0];
+  V.want = "";
+  const places = [];
+  for (const s of sets) if (!places.some(q => q.place === s.place)) places.push(s);
+  $("#vwPlace").innerHTML = places.map(q => `<option value="${esc(q.place)}">${esc(q.place_words)}${q.skip ? " (판정 안 함)" : q.judged ? (q.pass ? " (합격)" : " (불합격)") : ""}</option>`).join("");
+  $("#vwPlace").value = cur.place;
+  $("#vwScene").innerHTML = sets.filter(s => s.place === cur.place).map(s => `<option value="${esc(s.scene)}">${esc(s.scene_words)}</option>`).join("");
+  $("#vwScene").value = cur.scene;
+  if (!$("#vwGain").childElementCount) { $("#vwGain").innerHTML = m.gains.map(g => `<option value="${g}">${g}배</option>`).join(""); $("#vwGain").value = String(V.gain); }
+  const was = V.set, stamp = cur.stamp + "|" + cur.layers.join(",");
+  const other = !was || was.id !== cur.id;
+  if (other) vwDrop(false);
+  if (!was || was.place !== cur.place || was.w !== cur.w || was.h !== cur.h) { V.z = 1; V.cx = cur.w / 2; V.cy = cur.h / 2; V.cross = null; }   // a scene of the same place keeps the view
+  const layersWere = was ? was.layers.join(",") : "";
+  // a range that is being made changes its files with every piece, and every new state of the files has its pictures read
+  // again (seconds each for a large range, beside the working stage): while it is made they are read again when a step of
+  // the run ends, when a layer is new, or after half a minute
+  const run = S.run, making = cur.kind === "frame" && isWhole(run) && run.running && !!run.extra && run.extra.set === cur.id;
+  const step = making && run.progress ? run.progress.at : -1;
+  const wait = !other && making && layersWere === cur.layers.join(",") && V.stampStep === step && Date.now() - V.stampAt < 30000;
+  V.set = cur;
+  if (!wait) { V.stamp = stamp; V.stampAt = Date.now(); V.stampStep = step; }
+  if (other || layersWere !== cur.layers.join(",") || !$("#vwGrid").childElementCount) vwLayout(); else { vwVerdict(); vwMap(); }
+  vwFetch(); vwDrawSoon(); vwStatsSoon(); vwDetailSoon(); whRender();
+}
+function vwShown() {                            // the layers on screen: the chosen ones this set has (the first it has, when none)
+  const s = V.set, out = V.meta.layers.filter(k => V.chosen.includes(k) && s.layers.includes(k));
+  return out.length ? out : s.layers.slice(0, 1);
+}
+function vwBase() { return ["target", "after", "before", "raw"].find(k => V.set.layers.includes(k)) || V.set.layers[0]; }
+function vwLayout() {
+  const s = V.set, m = V.meta, shown = vwShown(), grid = $("#vwGrid"), one = V.mode !== "side";
+  $("#vwPick").innerHTML = '<span class="muted">보일 그림</span>' + m.layers.filter(k => s.layers.includes(k))
+    .map(k => `<label><input type="checkbox" value="${esc(k)}"${V.chosen.includes(k) ? " checked" : ""}> ${esc(m.layer_words[k])}</label>`).join("");
+  grid.className = "vwgrid" + (one ? " one" : "");
+  grid.innerHTML = (one ? ["*"] : shown).map(k => `<div class="vwpanel"><canvas data-layer="${esc(k)}"></canvas><div class="cap"><b></b><span class="muted"></span></div></div>`).join("");
+  for (const c of grid.querySelectorAll("canvas")) { c.style.aspectRatio = s.w + " / " + s.h; vwBind(c); }
+  if (!shown.includes(V.flip)) V.flip = shown[0];
+  $("#vwKeys").classList.toggle("hidden", V.mode !== "flip");
+  $("#vwKeys").innerHTML = shown.map((k, i) => `<button class="b${k === V.flip ? " on" : ""}" data-layer="${esc(k)}">${i + 1}. ${esc(m.layer_words[k])}</button>`).join("");
+  $("#vwSplitRow").classList.toggle("hidden", V.mode !== "split");
+  if (V.mode === "split") {
+    if (!shown.includes(V.a)) V.a = shown.includes("before") ? "before" : shown[0];
+    if (!shown.includes(V.b) || V.b === V.a) V.b = (V.a !== "after" && shown.includes("after")) ? "after" : (shown.find(k => k !== V.a) || V.a);
+    const opt = sel => shown.map(k => `<option value="${esc(k)}"${k === sel ? " selected" : ""}>${esc(m.layer_words[k])}</option>`).join("");
+    $("#vwSplitA").innerHTML = `왼쪽 <select id="vwSelA">${opt(V.a)}</select>`;
+    $("#vwSplitB").innerHTML = `오른쪽 <select id="vwSelB">${opt(V.b)}</select>`;
+    $("#vwSelA").onchange = e => { V.a = e.target.value; vwDrawSoon(); };
+    $("#vwSelB").onchange = e => { V.b = e.target.value; vwDrawSoon(); };
+  }
+  if (!$("#vwAt")) $("#vwStats").innerHTML = '<div id="vwAt" class="muted"></div><div id="vwNum"></div>';
+  vwVerdict(); vwMap(); vwDrawSoon(); vwDetailSoon();
+}
+function vwSkipWords(s) {                       // a place the slim lens does not show: never restored, never judged
+  return s.skip === "outside" ? "슬림 렌즈가 이 자리를 다 찍지 못합니다" + (s.seen !== null && s.seen !== undefined ? " (" + (100 * s.seen).toFixed(1) + " % 만 보임)" : "")
+    : "두 렌즈가 이 자리를 서로 너무 다른 곳에 찍어 창 하나에 담지 못합니다";
+}
+function vwVerdict() {
+  const s = V.set, to = ' <span class="muted">이 자리의 판정 (표는 4. 결과)</span>';
+  let h;
+  if (s.kind === "frame") h = vwFrameWords(s);
+  else if (s.skip) h = '<span class="tag na">판정 안 함</span> ' + esc(vwSkipWords(s)) + ". 그래서 이 자리는 복원하지도 판정하지도 않습니다 (더 실행해도 그대로입니다).";
+  else if (s.judged) h = (s.pass ? '<span class="tag ok">합격</span>' : '<span class="tag bad">불합격</span> ' + esc((s.why || []).join(", "))) + to;
+  else if (s.why && s.why.length) h = '<span class="tag na">판정 안 함</span> ' + esc(s.why.join(", "));
+  else if (s.verdict_old) h = '<span class="tag warn">판정이 오래됨</span> 판정표가 이 그림들보다 먼저 만들어져서 보이지 않습니다. 3. 실행 에서 판정 단계까지 다시 돌리면 이 그림의 판정이 나옵니다.';
+  else h = '<span class="muted">이 자리는 아직 판정 전입니다.</span>';
+  $("#vwVerdict").innerHTML = h;
+}
+function vwFetch() {                            // the pictures of the layers on screen, each asked for once per state of the files
+  const s = V.set;
+  if (!s) return;
+  const need = new Set(vwShown()); need.add(vwBase());
+  for (const k of need) {
+    const tag = s.id + "|" + V.stamp + "|" + (vwRes(k) ? V.gain : "");
+    if (V.tag[k] === tag) continue;
+    V.tag[k] = tag;
+    (async () => {
+      try {
+        const r = await fetch(picUrl(s.id, k, 0, null, vwRes(k) ? V.gain : 0));
+        if (!r.ok) { let d = null; try { d = await r.json(); } catch (e) { /* no words */ } throw new Error(d && d.error ? d.error : "그림을 받지 못했습니다 (" + r.status + ")"); }
+        const cov = vwCover(r, s), bmp = await createImageBitmap(await r.blob());
+        if (V.tag[k] !== tag) { bmp.close(); return; }
+        if (V.bmp[k]) V.bmp[k].close();
+        V.bmp[k] = bmp; V.cov[k] = cov; delete V.err[k];
+      } catch (e) { if (V.tag[k] !== tag) return; V.err[k] = e.message || String(e); if (V.bmp[k]) { V.bmp[k].close(); delete V.bmp[k]; } }
+      vwDrawSoon(); vwDetailSoon();
+    })();
+  }
+}
+function vwBox() {                              // the part of the set on screen, in the set's pixels (not whole numbers)
+  const s = V.set, bw = s.w / V.z, bh = s.h / V.z;
+  V.cx = Math.max(bw / 2, Math.min(s.w - bw / 2, V.cx)); V.cy = Math.max(bh / 2, Math.min(s.h - bh / 2, V.cy));
+  return [V.cx - bw / 2, V.cy - bh / 2, V.cx + bw / 2, V.cy + bh / 2];
+}
+function vwCover(r, s) {                        // the box of the set that a picture answer covers, and how much it is reduced (a large set comes reduced)
+  const b = (r.headers.get("X-Picture-Box") || "").split(",").map(Number), n = Number(r.headers.get("X-Picture-Step"));
+  return b.length === 4 && b.every(x => isFinite(x)) && b[2] > b[0] && b[3] > b[1] ? {box: b, step: n >= 1 ? n : 1} : {box: [0, 0, s.w, s.h], step: 1};
+}
+function vwPaint(g, cw, ch, k, box) {
+  g.fillStyle = "#0c1016"; g.fillRect(0, 0, cw, ch);
+  const bmp = V.bmp[k];
+  if (!bmp) {
+    g.fillStyle = "#9fb0c6"; g.font = Math.round(13 * (window.devicePixelRatio || 1)) + "px sans-serif"; g.textAlign = "center";
+    g.fillText(V.err[k] || "그림을 읽는 중...", cw / 2, ch / 2, cw - 16); return;
+  }
+  const c = V.cov[k] ? V.cov[k].box : [0, 0, V.set.w, V.set.h], kx = bmp.width / (c[2] - c[0]), ky = bmp.height / (c[3] - c[1]);
+  g.imageSmoothingEnabled = cw / ((box[2] - box[0]) * kx) < 1;        // enlarged: the pixels as they are; reduced: smoothed
+  g.drawImage(bmp, (box[0] - c[0]) * kx, (box[1] - c[1]) * ky, (box[2] - box[0]) * kx, (box[3] - box[1]) * ky, 0, 0, cw, ch);
+  const d = V.det[k];
+  if (d) {                                        // the finer picture of a part of a large set, laid over the reduced one where it lies
+    const sx = cw / (box[2] - box[0]), sy = ch / (box[3] - box[1]);
+    g.imageSmoothingEnabled = sx * d.step < 1;
+    g.drawImage(d.bmp, (d.box[0] - box[0]) * sx, (d.box[1] - box[1]) * sy, (d.box[2] - d.box[0]) * sx, (d.box[3] - d.box[1]) * sy);
+  }
+}
+function vwDetDrop(k) { if (V.det[k]) { try { V.det[k].bmp.close(); } catch (e) { /* gone */ } delete V.det[k]; } delete V.dtag[k]; }
+function vwDetailSoon() { clearTimeout(V.detTimer); V.detTimer = setTimeout(vwDetail, 300); }
+function vwDetail() {                           // a large set comes reduced: once the view rests, the part on screen is asked for again, as fine as the screen shows
+  const s = V.set, c = $("#vwGrid canvas");
+  if (!s || s.kind !== "frame" || $("#tab-view").hidden || !c || !c.width) return;
+  const v = vwBox(), b = [Math.max(0, Math.floor(v[0])), Math.max(0, Math.floor(v[1])), Math.min(s.w, Math.ceil(v[2])), Math.min(s.h, Math.ceil(v[3]))];
+  const side = Math.max(512, Math.min(V.meta.max_side, Math.max(c.width, c.height))), step = Math.max(1, Math.ceil(Math.max(b[2] - b[0], b[3] - b[1]) / side));
+  const shown = vwShown();
+  for (const k of Object.keys(V.det)) if (!shown.includes(k)) vwDetDrop(k);
+  for (const k of shown) {
+    const ov = V.cov[k];
+    if (!V.bmp[k] || !ov || step >= ov.step) { vwDetDrop(k); continue; }       // the picture that is there is fine enough for this view
+    const tag = V.tag[k] + "|" + b.join(",") + "|" + side;
+    if (V.dtag[k] === tag) continue;
+    V.dtag[k] = tag;
+    (async () => {
+      try {
+        const r = await fetch(picUrl(s.id, k, side, b, vwRes(k) ? V.gain : 0));
+        if (!r.ok) return;
+        const cov = vwCover(r, s), bmp = await createImageBitmap(await r.blob());
+        if (V.dtag[k] !== tag) { bmp.close(); return; }
+        if (V.det[k]) { try { V.det[k].bmp.close(); } catch (e) { /* gone */ } }
+        V.det[k] = {bmp: bmp, box: cov.box, step: cov.step};
+        vwDrawSoon();
+      } catch (e) { /* the reduced picture stays */ }
+    })();
+  }
+}
+function vwFrameWords(s) {                      // a range restored as one picture: how far it is (it has no verdict)
+  const p = s.piece, run = S.run, now = isWhole(run) && run.running && run.extra && run.extra.set === s.id;
+  let h = (p.done ? '<span class="tag ok">복원 끝남</span>' : now ? '<span class="tag now">만드는 중</span>' : '<span class="tag warn">하다 멈춤</span>')
+    + " " + esc(p.place_words) + ", 복원 조각 " + p.tiles[0] + " / " + p.tiles[1];
+  if (p.left_out) h += ", " + WH_LEFT_OUT + " " + p.left_out + "개";
+  if (p.done && p.shown !== null && p.shown !== undefined && p.shown < 0.9995) h += ", 복원된 화소 " + (100 * p.shown).toFixed(1) + " %";
+  if (p.stale) h += ` <span class="tag warn">예전 학습의 결과</span> 렌즈를 다시 학습했습니다: 위 목록의 '다시 만들기' 로 새로 만드십시오`;
+  else if (p.done && whOther(p) === true) h += ' <span class="tag warn">다른 설정의 결과</span> 이 범위를 복원한 뒤에 판정 주파수나 곁봉우리 깎기 설정이 바뀌었습니다 (같은 범위를 다시 시작하면 지금 설정으로 다시 복원합니다)';
+  return h + '. <span class="muted">빗금 = 복원하지 않은 곳 (아직 하지 않았거나 슬림 렌즈가 찍지 못하는 곳). 이 범위에는 합격 판정이 없습니다 (판정은 시험 자리 다섯 곳).</span>';
+}
+function vwDrawSoon() { if (!V.raf) V.raf = requestAnimationFrame(() => { V.raf = 0; vwDraw(); }); }
+function vwDraw() {
+  const s = V.set;
+  if (!s || !V.meta || $("#tab-view").hidden) return;
+  const box = vwBox(), m = V.meta, dpr = window.devicePixelRatio || 1;
+  const words = k => (m.layer_words[k] || k) + (vwRes(k) ? " (" + V.gain + "배)" : "");
+  let shownW = 0;
+  for (const c of $("#vwGrid").querySelectorAll("canvas")) {
+    const r = c.getBoundingClientRect();
+    if (!r.width) continue;
+    shownW = r.width;
+    const cw = Math.max(1, Math.round(r.width * dpr)), ch = Math.max(1, Math.round(r.height * dpr));
+    if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; }
+    const g = c.getContext("2d"), cap = c.parentNode.querySelector(".cap");
+    if (V.mode === "side") { vwPaint(g, cw, ch, c.dataset.layer, box); cap.firstElementChild.textContent = words(c.dataset.layer); cap.lastElementChild.textContent = ""; }
+    else if (V.mode === "flip") { vwPaint(g, cw, ch, V.flip, box); cap.firstElementChild.textContent = words(V.flip); cap.lastElementChild.textContent = "그림을 누르거나 숫자 키를 누르면 다음 그림"; }
+    else {
+      vwPaint(g, cw, ch, V.a, box);
+      const xs = Math.round(V.split * cw);
+      g.save(); g.beginPath(); g.rect(xs, 0, cw - xs, ch); g.clip(); vwPaint(g, cw, ch, V.b, box); g.restore();
+      g.fillStyle = "#ffd54a"; g.fillRect(xs - 1, 0, 2, ch);
+      cap.firstElementChild.textContent = "왼쪽: " + words(V.a); cap.lastElementChild.textContent = "오른쪽: " + words(V.b);
+    }
+    if (V.cross) {                              // the same pixel in every picture
+      const x = (V.cross.x - box[0]) / (box[2] - box[0]) * cw, y = (V.cross.y - box[1]) / (box[3] - box[1]) * ch, gap = 7 * dpr;
+      if (x >= 0 && y >= 0 && x <= cw && y <= ch) {
+        g.strokeStyle = "rgba(255, 213, 74, .9)"; g.lineWidth = Math.max(1, Math.round(dpr));
+        g.beginPath(); g.moveTo(x, 0); g.lineTo(x, y - gap); g.moveTo(x, y + gap); g.lineTo(x, ch); g.moveTo(0, y); g.lineTo(x - gap, y); g.moveTo(x + gap, y); g.lineTo(cw, y); g.stroke();
+      }
+    }
+  }
+  if (shownW) $("#vwZoom").textContent = Math.round(100 * shownW / (box[2] - box[0])) + " %";
+  const mc = $("#vwMini"), mg = mc.getContext("2d"), k = Math.min(mc.width / s.w, mc.height / s.h), ox = (mc.width - s.w * k) / 2, oy = (mc.height - s.h * k) / 2;
+  mg.fillStyle = "#0c1016"; mg.fillRect(0, 0, mc.width, mc.height);
+  const base = V.bmp[vwBase()];
+  if (base) { mg.imageSmoothingEnabled = true; mg.drawImage(base, ox, oy, s.w * k, s.h * k); }
+  mg.strokeStyle = "#ffd54a"; mg.lineWidth = 2; mg.strokeRect(ox + box[0] * k, oy + box[1] * k, (box[2] - box[0]) * k, (box[3] - box[1]) * k);
+  V.mini = {k: k, ox: ox, oy: oy};
+}
+function vwMap() {                              // the sensor with the test places
+  const c = $("#vwMap"), g = c.getContext("2d"), m = V.meta, fr = m.frame;
+  c.parentNode.classList.toggle("hidden", !fr);
+  V.spots = [];
+  if (!fr) return;
+  const k = Math.min((c.width - 8) / fr[0], (c.height - 8) / fr[1]), ox = (c.width - fr[0] * k) / 2, oy = (c.height - fr[1] * k) / 2;
+  g.fillStyle = "#0c1016"; g.fillRect(0, 0, c.width, c.height);
+  g.strokeStyle = "#56647a"; g.lineWidth = 1; g.strokeRect(ox + .5, oy + .5, fr[0] * k, fr[1] * k);
+  const seen = new Set();
+  g.lineWidth = 1.5;
+  for (const s of m.sets) {                     // the ranges restored as one picture: outlines under the test places
+    if (s.kind !== "frame" || seen.has(s.place)) continue;
+    seen.add(s.place);
+    const b = s.box_native;
+    g.strokeStyle = s.place === V.set.place ? "#ffd54a" : s.piece && s.piece.done && !s.piece.stale ? "#3fb950" : "#d29922";
+    g.strokeRect(ox + b[0] * k, oy + b[1] * k, (b[2] - b[0]) * k, (b[3] - b[1]) * k);
+  }
+  for (const s of m.sets) {
+    if (s.kind === "frame" || seen.has(s.place)) continue;
+    seen.add(s.place);
+    const b = s.box_native, w = Math.max(7, (b[2] - b[0]) * k), h = Math.max(7, (b[3] - b[1]) * k), x = ox + (b[0] + b[2]) / 2 * k - w / 2, y = oy + (b[1] + b[3]) / 2 * k - h / 2;
+    const cur = s.place === V.set.place;
+    g.globalAlpha = cur ? 1 : .6; g.fillStyle = s.judged ? (s.pass ? "#3fb950" : "#f85149") : "#8b98ab"; g.fillRect(x, y, w, h); g.globalAlpha = 1;
+    if (cur) { g.strokeStyle = "#ffd54a"; g.lineWidth = 2; g.strokeRect(x - 2, y - 2, w + 4, h + 4); }
+    V.spots.push({place: s.place, x: x + w / 2, y: y + h / 2});
+  }
+}
+function vwPickPlace(place) {
+  const sets = V.meta.sets.filter(s => s.place === place);
+  if (!sets.length) return;
+  V.want = (sets.find(s => V.set && s.scene === V.set.scene) || sets[0]).id;
+  vwRender();
+}
+function vwAt() {                               // where the crosshair is
+  const el = $("#vwAt"), s = V.set;
+  if (!el) return;
+  if (!V.cross) { el.textContent = ""; return; }
+  const x = Math.floor(V.cross.x), y = Math.floor(V.cross.y), n = s.box_native;
+  el.textContent = "십자선: " + (s.kind === "frame" ? "이 범위" : "이 자리") + "의 화소 (" + x + ", " + y + ")" + (n && n[2] > n[0] ? ", 센서의 화소 (" + (n[0] + x) + ", " + (n[1] + y) + ")" : "");
+}
+function vwMoved() { vwDrawSoon(); vwStatsSoon(); vwDetailSoon(); }
+function vwZoomBy(f, at) {                      // at = the point that stays where it is (the pointer); without it the centre stays
+  const s = V.set;
+  if (!s) return;
+  const z = Math.max(1, Math.min(Math.max(1, Math.min(s.w, s.h) / 8), V.z * f));
+  if (z === V.z) return;
+  if (at) { V.cx = at.x - (at.fx - 0.5) * s.w / z; V.cy = at.y - (at.fy - 0.5) * s.h / z; }
+  V.z = z; vwMoved();
+}
+function vwFit() { if (!V.set) return; V.z = 1; V.cx = V.set.w / 2; V.cy = V.set.h / 2; vwMoved(); }
+function vwFlip(step) {
+  const shown = vwShown(), i = shown.indexOf(V.flip);
+  V.flip = shown[(i + step + shown.length) % shown.length];
+  for (const b of $("#vwKeys").querySelectorAll("button")) b.classList.toggle("on", b.dataset.layer === V.flip);
+  vwDrawSoon();
+}
+function vwBind(c) {                            // drag = move, wheel = enlarge about the pointer, moving = crosshair
+  let drag = null;
+  const at = e => { const r = c.getBoundingClientRect(), b = vwBox(), fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
+    return {x: b[0] + fx * (b[2] - b[0]), y: b[1] + fy * (b[3] - b[1]), fx: fx, fy: fy, r: r, b: b}; };
+  c.onpointerdown = e => { if (e.button) return; try { c.setPointerCapture(e.pointerId); } catch (x) { /* no capture */ } drag = {x: e.clientX, y: e.clientY, cx: V.cx, cy: V.cy, moved: false}; c.classList.add("drag"); };
+  c.onpointermove = e => {
+    const q = at(e);
+    if (drag) {
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
+      if (drag.moved) { V.cx = drag.cx - dx / q.r.width * (q.b[2] - q.b[0]); V.cy = drag.cy - dy / q.r.height * (q.b[3] - q.b[1]); V.cross = null; vwAt(); vwMoved(); return; }
+    }
+    V.cross = {x: q.x, y: q.y}; vwAt(); vwDrawSoon();
+  };
+  c.onpointerup = () => { if (!drag) return; const moved = drag.moved; drag = null; c.classList.remove("drag"); if (!moved && V.mode === "flip") vwFlip(1); };
+  c.onpointercancel = () => { drag = null; c.classList.remove("drag"); };
+  c.onpointerleave = () => { if (!drag) { V.cross = null; vwAt(); vwDrawSoon(); } };
+  c.addEventListener("wheel", e => { e.preventDefault(); vwZoomBy(e.deltaY < 0 ? 1.25 : 0.8, at(e)); }, {passive: false});
+}
+function vwStatsSoon() { clearTimeout(V.statsTimer); V.statsTimer = setTimeout(vwStats, 250); }
+async function vwStats() {                      // the numbers of the two residuals inside the part on screen
+  const s = V.set, el = $("#vwNum");
+  if (!s || !el || $("#tab-view").hidden) return;
+  const frame = s.kind === "frame";
+  if (!s.layers.includes("target") || !(s.layers.includes("after") || s.layers.includes("before"))) {
+    el.innerHTML = '<span class="muted">' + (frame ? "복원이 시작되면 타겟 렌즈와의 차가 숫자로 나옵니다." : s.skip || (!s.judged && s.why && s.why.length) ? "이 자리는 복원하지도 판정하지도 않는 자리라서 견줄 숫자가 없습니다 (타겟 렌즈의 그림만 있음)."
+      : "복원 단계가 이 자리를 끝내면 타겟 렌즈와의 차가 숫자로 나옵니다.") + "</span>";
+    V.statsTag = ""; return;
+  }
+  const v = vwBox(), b = [Math.floor(v[0]), Math.floor(v[1]), Math.ceil(v[2]), Math.ceil(v[3])], tag = s.id + "|" + V.stamp + "|" + b.join(",");
+  if (tag === V.statsTag) return;
+  if (frame && (b[2] - b[0]) * (b[3] - b[1]) > 3e6 && V.statsAsk !== tag) {      // a large part takes seconds to count: only when asked for
+    V.statsTag = "";
+    el.innerHTML = '<span class="muted">지금 보는 영역이 넓어 (' + ((b[2] - b[0]) * (b[3] - b[1]) / 1e6).toFixed(1) + ' 백만 화소) 숫자는 누를 때 셉니다 (몇 초 걸림). 확대하면 바로 나옵니다.</span> <button class="b" id="vwNumGo">이 영역의 숫자 세기</button>';
+    $("#vwNumGo").onclick = () => { V.statsAsk = tag; vwStats(); };
+    return;
+  }
+  V.statsTag = tag;
+  try {
+    const d = await api("/api/view/stats?id=" + encodeURIComponent(S.jobId) + "&set=" + encodeURIComponent(s.id) + "&x0=" + b[0] + "&y0=" + b[1] + "&x1=" + b[2] + "&y1=" + b[3]);
+    if (tag !== V.statsTag) return;
+    const three = a => a ? a.map(x => fmt(x, 2)).join(" / ") : "-", row = (name, key) => `<tr><td>${name}</td><td>${d.before ? three(d.before[key]) : "-"}</td><td>${d.after ? three(d.after[key]) : "-"}</td></tr>`;
+    const bx = d.box || b;
+    el.innerHTML = `<div class="muted">지금 보는 영역 (가로 ${bx[0]}~${bx[2]}, 세로 ${bx[1]}~${bx[3]} 화소) 에서 타겟 렌즈와의 밝기 차, 흰색 = 100 %, 빨강 / 초록 / 파랑</div>
+      <table class="grid"><tr><th></th><th>복원 전</th><th>복원 후</th></tr>${row("평균 차 (제곱 평균의 제곱근) %", "rms_pct")}${row("가장 큰 차 %", "max_pct")}</table>` +
+      (d.left !== null && d.left !== undefined ? `<div>복원 뒤에 남은 차는 복원 전의 <b>${fmt(100 * d.left, 0)} %</b> 입니다 (세 색을 합친 평균 차).</div>` : "") +
+      (frame && d.seen_pct !== null && d.seen_pct !== undefined ? `<div class="muted">이 영역에서 복원된 화소는 ${fmt(d.seen_pct, 1)} % 이고, 숫자는 그 화소만으로 셉니다.</div>` : "");
+  } catch (e) { if (tag === V.statsTag) { V.statsTag = ""; el.textContent = e.message || String(e); } }
+}
+$("#vwPlace").onchange = e => vwPickPlace(e.target.value);
+$("#vwScene").onchange = e => { const s = V.meta.sets.find(x => x.place === V.set.place && x.scene === e.target.value); if (s) { V.want = s.id; vwRender(); } };
+$("#vwMode").onchange = e => { V.mode = e.target.value; localStorage.setItem("lr_vmode", V.mode); if (V.set) { vwLayout(); vwFetch(); } };
+$("#vwGain").onchange = e => { V.gain = Number(e.target.value) || 8; for (const k of Object.keys(V.det)) if (vwRes(k)) vwDetDrop(k); vwFetch(); vwDrawSoon(); vwDetailSoon(); };
+$("#vwIn").onclick = () => vwZoomBy(1.5);
+$("#vwOut").onclick = () => vwZoomBy(1 / 1.5);
+$("#vwFit").onclick = vwFit;
+$("#vwReload").onclick = () => { V.tag = {}; V.statsTag = ""; vwLoad(); };
+$("#vwPick").addEventListener("change", e => {
+  const k = e.target.value;
+  if (e.target.checked) { if (!V.chosen.includes(k)) V.chosen.push(k); } else V.chosen = V.chosen.filter(x => x !== k);
+  localStorage.setItem("lr_vlayers", JSON.stringify(V.chosen));
+  vwLayout(); vwFetch();
+});
+$("#vwKeys").addEventListener("click", e => { const k = e.target.dataset.layer; if (k) { V.flip = k; vwFlip(0); } });
+$("#vwSplit").oninput = e => { V.split = e.target.value / 100; vwDrawSoon(); };
+$("#vwMap").onclick = e => {
+  const r = e.target.getBoundingClientRect(), x = (e.clientX - r.left) * e.target.width / r.width, y = (e.clientY - r.top) * e.target.height / r.height;
+  let best = null;
+  for (const q of V.spots) { const d = Math.hypot(q.x - x, q.y - y); if (!best || d < best.d) best = {d: d, place: q.place}; }
+  if (best && best.d < 40) vwPickPlace(best.place);
+};
+{
+  const mc = $("#vwMini");
+  let down = false;
+  const go = e => { if (!V.set || !V.mini) return; const r = mc.getBoundingClientRect(); V.cx = ((e.clientX - r.left) * mc.width / r.width - V.mini.ox) / V.mini.k; V.cy = ((e.clientY - r.top) * mc.height / r.height - V.mini.oy) / V.mini.k; vwMoved(); };
+  mc.onpointerdown = e => { down = true; try { mc.setPointerCapture(e.pointerId); } catch (x) { /* no capture */ } go(e); };
+  mc.onpointermove = e => { if (down) go(e); };
+  mc.onpointerup = mc.onpointercancel = () => { down = false; };
+}
+addEventListener("keydown", e => {
+  if ($("#tab-view").hidden || !V.set || /^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (V.mode === "flip") {
+    const shown = vwShown(), n = "123456789".indexOf(e.key);
+    if (n >= 0 && n < shown.length) { V.flip = shown[n]; vwFlip(0); e.preventDefault(); return; }
+    if (e.key === "ArrowRight" || e.key === " ") { vwFlip(1); e.preventDefault(); return; }
+    if (e.key === "ArrowLeft") { vwFlip(-1); e.preventDefault(); return; }
+  }
+  if (e.key === "+" || e.key === "=") vwZoomBy(1.25); else if (e.key === "-") vwZoomBy(0.8); else if (e.key === "0") vwFit();
+});
+addEventListener("resize", () => { vwDrawSoon(); vwDetailSoon(); });
+
+/* ---------- whole or part: a range of the sensor as one picture, taken through both lenses and restored ---------- */
+const isWhole = r => !!(r && r.kind === "whole" && r.job === S.jobId && r.steps && r.steps.length);
+const WH = {job: "", box: null, all: false, drag: null, k: 0, ox: 0, oy: 0, follow: "", runKey: ""};
+const WH_RATE = {shot: 14, restore: 120};      // seconds for a million pixels on one computer: the guess until this computer has made a range
+const whInfo = () => (V.meta && V.job === S.jobId && V.meta.whole) || null;
+const whSize = n => n >= 1e9 ? (n / 1e9).toFixed(1) + " GB" : Math.max(1, Math.round(n / 1e6)) + " MB";
+function whSnap(b) {                            // a range moved outward to the grid of the restoration, inside the sensor (as the program takes it); null: too small
+  const w = whInfo();
+  if (!w || !w.sensor || !b || b.length !== 4 || !b.every(x => isFinite(x))) return null;
+  const W = w.sensor[0], H = w.sensor[1], g = w.grid, c = (v, m) => Math.max(0, Math.min(m, Math.round(v)));
+  const x0 = c(Math.min(b[0], b[2]), W), x1 = c(Math.max(b[0], b[2]), W), y0 = c(Math.min(b[1], b[3]), H), y1 = c(Math.max(b[1], b[3]), H);
+  if (x1 - x0 < w.min_side || y1 - y0 < w.min_side) return null;
+  return [x0 - x0 % g, y0 - y0 % g, Math.min(W, Math.ceil(x1 / g) * g), Math.min(H, Math.ceil(y1 / g) * g)];
+}
+function whAround(cx, cy, bw, bh) {             // a range of bw x bh pixels around a point, moved to lie inside the sensor
+  const w = whInfo(), W = w.sensor[0], H = w.sensor[1], g = w.grid;
+  bw = Math.min(bw, Math.floor(W / g) * g); bh = Math.min(bh, Math.floor(H / g) * g);
+  const x0 = Math.min(Math.floor((W - bw) / g) * g, Math.max(0, Math.round((cx - bw / 2) / g) * g));
+  const y0 = Math.min(Math.floor((H - bh) / g) * g, Math.max(0, Math.round((cy - bh / 2) / g) * g));
+  return whSnap([x0, y0, x0 + bw, y0 + bh]);
+}
+function whChosen() { const w = whInfo(); return WH.all ? [0, 0, w.sensor[0], w.sensor[1]] : WH.box; }
+const WH_LEFT_OUT = "슬림 렌즈가 찍지 못하거나 두 렌즈가 너무 다른 곳에 찍어 뺀 조각";
+function whSettings() {                         // the two settings of the job file a restored range depends on, as they are now
+  const v = (S.job && S.job.values) || {}, f = Number(v.mtf_lp_mm);
+  return {mtf_lp_mm: v.mtf_lp_mm !== null && v.mtf_lp_mm !== undefined && String(v.mtf_lp_mm).trim() !== "" && isFinite(f) && f > 0 ? f : null,
+          side_lobe_clamp: v.side_lobe_clamp !== false};
+}
+function whOther(p) {                           // restored with other settings than the job file has now? (null: cannot tell)
+  const m = p.made_with, c = whSettings();
+  if (!m || c.mtf_lp_mm === null || typeof m.mtf_lp_mm !== "number") return null;
+  return Math.abs(m.mtf_lp_mm - c.mtf_lp_mm) > 1e-9 * Math.max(1, Math.abs(c.mtf_lp_mm)) || !!m.side_lobe_clamp !== c.side_lobe_clamp;
+}
+function whOld(scene, b) { const w = whInfo(); return (w && w.pieces.find(p => p.name === scene + "_" + b.join("-"))) || null; }
+function whSeconds(b) { const sp = whInfo().speed || WH_RATE; return (b[2] - b[0]) * (b[3] - b[1]) / 1e6 * (sp.restore + 2.5 * sp.shot); }
+function whGuess() {                            // what the chosen range will cost: time (from what this computer did before) and room on the disk
+  const w = whInfo(), b = whChosen(), need = (b[2] - b[0]) * (b[3] - b[1]) * w.bytes_per_pixel;
+  const old = whOld($("#whScene").value, b), run = S.run, other = old ? whOther(old) : null;
+  const now = !!(old && isWhole(run) && run.running && run.extra && run.extra.set === old.set);
+  let h = "<b>" + (b[2] - b[0]) + " x " + (b[3] - b[1]) + " 화소</b>, 걸리는 시간 약 " + roughly(whSeconds(b))
+    + (w.speed ? " (이 컴퓨터가 먼저 만든 범위의 속도로 어림)" : " (다른 컴퓨터에서 잰 속도로 어림: 이 컴퓨터에서는 크게 다를 수 있습니다. 작은 범위를 먼저 해 보면 이 컴퓨터의 속도로 바뀝니다)")
+    + ", 저장 공간 약 " + whSize(need) + ".";
+  if (w.free_bytes !== null && w.free_bytes !== undefined && need > 0.9 * w.free_bytes) h += ' <span class="tag bad">저장 공간이 모자랍니다</span> 남은 공간 ' + whSize(w.free_bytes) + ".";
+  if (old) h += " " + (now ? "이 범위는 지금 만드는 중입니다 (아래 막대)."
+    : old.stale ? "이 범위는 렌즈를 다시 학습하기 전에 만든 것이 있습니다: 시작하면 처음부터 다시 만듭니다."
+    : old.done && other === true ? "이 범위는 끝나 있지만 그 뒤에 판정 주파수나 곁봉우리 깎기 설정이 바뀌었습니다: 시작하면 촬영은 그대로 두고 지금 설정으로 조각을 모두 다시 복원합니다."
+    : old.done && other === false ? "이 범위는 이미 끝나 있습니다: 시작하면 다시 계산하지 않고 엽니다 (다시 계산하려면 아래 목록에서 지운 뒤 시작)."
+    : old.done ? "이 범위는 이미 끝나 있습니다: 시작하면 다시 계산하지 않고 엽니다. 다만 판정 주파수나 곁봉우리 깎기 설정을 바꿨으면 지금 설정으로 조각을 모두 다시 복원합니다."
+    : "이 범위는 하다 멈춘 것이 있습니다: 시작하면 이어서 합니다.");
+  $("#whGuess").innerHTML = h;
+}
+function whDraw() {                             // the sensor with the test places, the ranges there are and the chosen one
+  const w = whInfo(), c = $("#whMap");
+  if (!w || !w.sensor) return;
+  const g = c.getContext("2d"), W = w.sensor[0], H = w.sensor[1], k = Math.min((c.width - 8) / W, (c.height - 8) / H), ox = (c.width - W * k) / 2, oy = (c.height - H * k) / 2;
+  WH.k = k; WH.ox = ox; WH.oy = oy;
+  g.fillStyle = "#0c1016"; g.fillRect(0, 0, c.width, c.height);
+  g.strokeStyle = "#56647a"; g.lineWidth = 1; g.strokeRect(ox + .5, oy + .5, W * k, H * k);
+  const seen = new Set();
+  g.fillStyle = "#8b98ab";
+  for (const s of V.meta.sets) {
+    if (s.kind === "frame" || seen.has(s.place) || !s.box_native) continue;
+    seen.add(s.place);
+    const b = s.box_native, sw = Math.max(4, (b[2] - b[0]) * k), sh = Math.max(4, (b[3] - b[1]) * k);
+    g.fillRect(ox + (b[0] + b[2]) / 2 * k - sw / 2, oy + (b[1] + b[3]) / 2 * k - sh / 2, sw, sh);
+  }
+  g.lineWidth = 1.5;
+  for (const p of w.pieces) { const b = p.box; g.strokeStyle = p.done && !p.stale ? "#3fb950" : "#d29922"; g.strokeRect(ox + b[0] * k, oy + b[1] * k, (b[2] - b[0]) * k, (b[3] - b[1]) * k); }
+  const b = WH.drag && WH.drag.box ? WH.drag.box : whChosen();
+  if (b) {
+    g.fillStyle = "rgba(255, 213, 74, .22)"; g.fillRect(ox + b[0] * k, oy + b[1] * k, (b[2] - b[0]) * k, (b[3] - b[1]) * k);
+    g.strokeStyle = "#ffd54a"; g.lineWidth = 2; g.strokeRect(ox + b[0] * k, oy + b[1] * k, (b[2] - b[0]) * k, (b[3] - b[1]) * k);
+  }
+}
+function whFields(b) {                          // the four numbers of the range (a field that is being typed in is left alone)
+  const w = whInfo();
+  ["#whX0", "#whY0", "#whX1", "#whY1"].forEach((id, i) => {
+    const el = $(id);
+    if (document.activeElement !== el || WH.drag) el.value = Math.round(b[i]);
+    el.disabled = WH.all; el.max = w.sensor[i % 2];
+  });
+}
+function whState() {                            // the start button: one command at a time
+  const w = whInfo(), run = S.run, busy = !!(run && run.running);
+  if (!w) return;
+  $("#whStart").disabled = busy || !w.sensor || !w.learned;
+  $("#whWhy").textContent = !busy ? "" : isWhole(run) ? "지금 도는 중입니다 (아래 막대). 멈추려면 화면 아래의 '멈춤'." : "다른 명령이 도는 중입니다. 끝난 뒤에 시작할 수 있습니다.";
+  const key = [busy, run && run.kind, run && run.job, run && run.extra && run.extra.set].join("|");
+  if (key !== WH.runKey) { WH.runKey = key; whList(); if (w.sensor && w.learned) { whGuess(); whDraw(); } if (V.set && V.set.kind === "frame") vwVerdict(); }
+}
+function whList() {                             // the ranges of this job: how far each is, and what can be done with it
+  const w = whInfo(), el = $("#whList"), run = S.run, mine = !!(run && run.running && run.job === S.jobId);
+  if (!w) return;
+  const now = mine && isWhole(run) && run.extra ? run.extra.set : "";
+  el.classList.toggle("hidden", !w.pieces.length);
+  if (!w.pieces.length) { el.innerHTML = ""; return; }
+  el.innerHTML = "<tr><th>범위</th><th>장면</th><th>상태</th><th>이웃 조각과의 차 (흰색 = 100 %)</th><th>파일</th><th></th></tr>" + w.pieces.map(p => {
+    let st = p.done ? '<span class="tag ok">끝남</span>' : now === p.set ? '<span class="tag now">만드는 중</span>' : '<span class="tag warn">하다 멈춤</span>';
+    if (p.done) { const t = (p.seconds.target || 0) + (p.seconds.slim || 0) + (p.seconds.restore || 0); st += " 조각 " + p.tiles[1] + "개" + (t ? ", " + clock(t) + " 걸림" : ""); }
+    else st += " " + (p.planned ? "촬영 " + (p.shots.target[0] + p.shots.slim[0]) + " / " + (p.shots.target[1] + p.shots.slim[1]) + ", 복원 조각 " + p.tiles[0] + " / " + p.tiles[1] : "준비 전");
+    if (p.left_out) st += ", " + WH_LEFT_OUT + " " + p.left_out + "개";
+    if (p.done && !p.stale && whOther(p) === true) st += ' <span class="tag warn">다른 설정의 결과</span>';
+    if (p.stale) st += ' <span class="tag warn">예전 학습의 결과</span>';
+    const sm = p.seam_pct, seam = !p.done ? "-" : !sm || !sm.values ? "견줄 이웃 없음" : "가장 큰 차 " + fmt(sm.max, 4) + " %, 평균 " + fmt(sm.rms, 5) + " %";
+    const again = (!p.done || p.stale) && now !== p.set && w.learned && w.scenes.some(q => q[0] === p.scene);
+    const btn = (p.has ? `<button class="b" data-wh="see" data-name="${esc(p.name)}">보기</button> ` : "")
+      + (again ? `<button class="b" data-wh="go" data-name="${esc(p.name)}"${run && run.running ? " disabled" : ""}>${p.stale ? "다시 만들기" : "이어서"}</button> ` : "")
+      + `<button class="b danger" data-wh="del" data-name="${esc(p.name)}"${mine ? " disabled" : ""}>지우기</button>`;
+    return `<tr><td style="min-width:150px">${esc(p.place_words)}</td><td style="min-width:90px">${esc(p.scene_words)}</td><td style="min-width:170px">${st}</td><td style="min-width:120px">${seam}</td>`
+      + `<td style="white-space:nowrap">${whSize(p.bytes)}</td><td style="white-space:nowrap">${btn}</td></tr>`;
+  }).join("");
+}
+function whRender() {                           // with every answer about the pictures of the job
+  const w = whInfo();
+  $("#whCard").classList.toggle("hidden", !w);
+  if (!w) return;
+  if (WH.job !== S.jobId) { WH.job = S.jobId; WH.box = null; WH.all = false; WH.follow = ""; WH.drag = null; }
+  const off = !w.sensor ? "센서 파일에서 화소 수 (width_px, height_px) 를 읽지 못해 범위를 고를 수 없습니다. 2. 작업과 파일 에서 센서 파일을 확인하십시오."
+    : !w.learned ? "두 렌즈의 학습이 끝나야 쓸 수 있습니다. 3. 실행 에서 '처음부터 끝까지 실행' 을 누르면 렌즈 학습까지 돕니다 (끝난 부분은 건너뜁니다)." : "";
+  $("#whOff").classList.toggle("hidden", !off); $("#whOff").textContent = off;
+  $("#whChoose").classList.toggle("hidden", !!off);
+  if (!off) {
+    if (!WH.box || !whSnap(WH.box)) WH.box = w.middle;       // the middle of the sensor until a range is chosen
+    for (const r of document.querySelectorAll('input[name="whScope"]')) r.checked = (r.value === "all") === WH.all;
+    $("#whAllSize").textContent = "(" + w.sensor[0] + " x " + w.sensor[1] + " 화소)";
+    $("#whMiddle").disabled = WH.all; $("#whFromView").disabled = WH.all || !(V.set && V.set.box_native);
+    if (!$("#whScene").childElementCount) $("#whScene").innerHTML = w.scenes.map(q => `<option value="${esc(q[0])}">${esc(q[1])}</option>`).join("");
+    whFields(whChosen()); whGuess(); whDraw();
+  }
+  whList(); whState();
+}
+function whStart(scene, box, again) {           // box null: the whole sensor
+  const w = whInfo();
+  if (!w || !w.sensor) return;
+  if (S.info && !S.info.all_ready && !confirm("필요한 패키지가 다 있지 않습니다 (1. 준비 에서 설치). 그래도 실행할까요?")) return;
+  const secs = whSeconds(box || [0, 0, w.sensor[0], w.sensor[1]]);
+  if (!again && secs > 600 && !confirm("약 " + roughly(secs) + " 걸립니다 (어림). 도는 동안 다른 명령은 시작할 수 없습니다. 멈춰도 끝난 조각은 남고, 다시 시작하면 이어서 합니다. 시작할까요?")) return;
+  const body = {kind: "whole", id: S.jobId, scene: scene, device: $("#whDevice").value};
+  if (box) body.box = box; else body.all = true;
+  startRun(body);
+}
+$("#whStart").onclick = () => {               // a finished range made with the settings of now opens at once: no question about the time
+  const sc = $("#whScene").value, old = whInfo() ? whOld(sc, whChosen()) : null;
+  whStart(sc, WH.all ? null : WH.box, !!(old && old.done && !old.stale && whOther(old) === false));
+};
+$("#whScene").onchange = () => { if (whInfo()) whGuess(); };
+$("#whMiddle").onclick = () => { const w = whInfo(); if (w && w.middle) { WH.box = w.middle; whRender(); } };
+$("#whFromView").onclick = () => {              // the usual size around the middle of what the comparison view shows now
+  const w = whInfo(), s = V.set;
+  if (!w || !w.middle || !s || !s.box_native) return;
+  const v = vwBox(), n = s.box_native, b = whAround(n[0] + (v[0] + v[2]) / 2, n[1] + (v[1] + v[3]) / 2, w.middle[2] - w.middle[0], w.middle[3] - w.middle[1]);
+  if (b) { WH.box = b; whRender(); }
+};
+for (const r of document.querySelectorAll('input[name="whScope"]')) r.onchange = () => { WH.all = document.querySelector('input[name="whScope"]:checked').value === "all"; whRender(); };
+for (const id of ["#whX0", "#whY0", "#whX1", "#whY1"]) $(id).onchange = () => {
+  const w = whInfo();
+  if (!w || !w.sensor) return;
+  const b = whSnap([Number($("#whX0").value), Number($("#whY0").value), Number($("#whX1").value), Number($("#whY1").value)]);
+  if (b) WH.box = b; else fail(new Error("범위는 가로와 세로 " + w.min_side + " 화소 이상이고 센서 (" + w.sensor[0] + " x " + w.sensor[1] + " 화소) 안이어야 합니다"));
+  $(id).blur(); whRender();
+};
+{
+  const c = $("#whMap");
+  const at = e => { const r = c.getBoundingClientRect(); return [((e.clientX - r.left) * c.width / r.width - WH.ox) / WH.k, ((e.clientY - r.top) * c.height / r.height - WH.oy) / WH.k]; };
+  c.onpointerdown = e => {
+    const w = whInfo();
+    if (e.button || !w || !w.sensor || !w.learned || !WH.k) return;
+    try { c.setPointerCapture(e.pointerId); } catch (x) { /* no capture */ }
+    const p = at(e); WH.drag = {x: p[0], y: p[1], box: null};
+  };
+  c.onpointermove = e => {
+    const d = WH.drag, w = whInfo();
+    if (!d || !w || !w.sensor) return;
+    const p = at(e), lim = (v, m) => Math.max(0, Math.min(m, v));
+    if (!d.box && Math.abs(p[0] - d.x) * WH.k + Math.abs(p[1] - d.y) * WH.k < 4) return;
+    d.box = [lim(Math.min(d.x, p[0]), w.sensor[0]), lim(Math.min(d.y, p[1]), w.sensor[1]), lim(Math.max(d.x, p[0]), w.sensor[0]), lim(Math.max(d.y, p[1]), w.sensor[1])];
+    whFields(d.box); whDraw();
+  };
+  c.onpointerup = () => {
+    const d = WH.drag, w = whInfo();
+    WH.drag = null;
+    if (!d || !w || !w.sensor) return;
+    let b;
+    if (d.box) { b = whSnap(d.box); if (!b) fail(new Error("범위는 가로와 세로 " + w.min_side + " 화소 이상이어야 합니다")); }
+    else { const o = WH.box || w.middle; b = whAround(d.x, d.y, o[2] - o[0], o[3] - o[1]); }      // a press without a drag: the range moves there
+    if (b) { WH.box = b; WH.all = false; }
+    whRender();
+  };
+  c.onpointercancel = () => { WH.drag = null; whRender(); };
+}
+$("#whList").addEventListener("click", async e => {
+  const x = e.target.closest ? e.target.closest("button[data-wh]") : null, w = whInfo();
+  const p = x && w ? w.pieces.find(q => q.name === x.dataset.name) : null;
+  if (!p) return;
+  if (x.dataset.wh === "see") { V.want = p.set; vwRender(); $("#vwGrid").scrollIntoView({block: "center", behavior: "smooth"}); return; }
+  if (x.dataset.wh === "go") { whStart(p.scene, p.whole ? null : p.box, true); return; }
+  if (!confirm(p.place_words + " (" + p.scene_words + ") 의 그림을 지웁니다 (" + whSize(p.bytes) + "). 되돌릴 수 없습니다. 지울까요?")) return;
+  try { await api("/api/view/forget", {json: {id: S.jobId, piece: p.name}}); toast("지웠습니다."); } catch (err) { fail(err); }
+  V.tag = {}; vwLoad();
+});
+$("#whCard").open = localStorage.getItem("lr_whopen") !== "0";
+$("#whCard").ontoggle = () => localStorage.setItem("lr_whopen", $("#whCard").open ? "1" : "0");
+
+/* ---------- 4. results ---------- */
+function md(text) {
+  const inline = s => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
+  const lines = String(text || "").split(/\r?\n/), out = [];
+  let i = 0;
+  while (i < lines.length) {
+    const l = lines[i];
+    if (/^\s*\|/.test(l)) {
+      const rows = [];
+      while (i < lines.length && /^\s*\|/.test(lines[i])) rows.push(lines[i++]);
+      const cells = r => r.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map(c => c.trim());
+      let h = '<div class="tablewrap"><table class="grid"><thead><tr>' + cells(rows[0]).map(c => "<th>" + inline(c) + "</th>").join("") + "</tr></thead><tbody>";
+      for (const r of rows.slice(1)) { if (/^\s*\|?\s*:?-{3,}/.test(r)) continue; h += "<tr>" + cells(r).map(c => "<td>" + inline(c) + "</td>").join("") + "</tr>"; }
+      out.push(h + "</tbody></table></div>"); continue;
+    }
+    const m = /^(#{1,6})\s+(.*)$/.exec(l);
+    if (m) { out.push("<h4>" + inline(m[2]) + "</h4>"); i++; continue; }
+    if (/^\s*[-*]\s+/.test(l)) {
+      const items = [];
+      while (i < lines.length && /^\s*[-*]\s+/.test(lines[i])) items.push("<li>" + inline(lines[i++].replace(/^\s*[-*]\s+/, "")) + "</li>");
+      out.push("<ul>" + items.join("") + "</ul>"); continue;
+    }
+    if (l.trim()) out.push("<p>" + inline(l) + "</p>");
+    i++;
+  }
+  return out.join("");
+}
+const maxOf = o => { const v = o ? Object.values(o).filter(x => typeof x === "number") : []; return v.length ? Math.max(...v) : null; };
+function renderResults() {
+  const vc = $("#verdictCard"), pc = $("#perfCard"), sc = $("#sheetCard");
+  if (!S.job) { vc.innerHTML = '<p class="muted">작업을 고르십시오.</p>'; pc.innerHTML = sc.innerHTML = $("#autoFindCard").innerHTML = ""; return; }
+  const r = S.job.results, v = r.verdict;
+  if (!v) {
+    vc.innerHTML = '<h2>판정</h2><p class="muted">아직 판정 결과가 없습니다. 3. 실행 에서 전체 흐름을 돌리면 여기에 판정표와 복원 그림이 나옵니다.</p>';
+  } else {
+    const sp = v.spec || {};
+    let h = `<h2>판정</h2><div class="big">판정한 자리 ${esc(v.of)}곳 가운데 ${esc(v.passed)}곳 합격${v.not_judged ? ` <span class="muted small">(판정 안 한 자리 ${esc(v.not_judged)}곳)</span>` : ""}</div>
+      <div class="muted small">기준: ${esc(sp.mtf_lp_mm)} lp/mm 에서 복원 MTF 가 타겟 렌즈의 ${esc(Math.round((sp.pass_ratio || 0) * 100))} % 이상, 경계 옆 넘침 ${esc(sp.overshoot_limit_pct)} % 이하, 물결 한도 이하. 만든 때 ${esc(v.made)}</div>`;
+    for (const a of v.attention || []) h += `<div class="note">주의 (${esc(LENS_WORDS[a.lens] || a.lens)}, 차트 ${esc(a.chart)}): ${esc(a.what)}</div>`;
+    h += `<div class="tablewrap"><table class="grid"><tr><th>자리</th><th>슬림 렌즈가 본 몫</th><th>MTF (타겟 대비, 가장 낮은 색과 방향)</th><th>하한</th><th>경계 옆 넘침 %</th>
+      <th>물결 (한도 대비)</th><th>위치 어긋남 (화소)</th><th>밝기 차 % (중심 대비)</th><th>판정</th><th>걸린 항목</th></tr>`;
+    for (const p of v.places || []) {
+      if (!p.judged) {
+        h += `<tr><td>${esc(p.place_text)}</td><td>${fmt(100 * p.seen_by_slim_lens, 1)} %</td><td colspan="6" class="muted">-</td><td><span class="tag na">판정 안 함</span></td><td>${esc((p.why || []).join(", "))}</td></tr>`;
+        continue;
+      }
+      const br = (p.brightness_vs_centre_pct || []).reduce((a, x) => Math.abs(x) > Math.abs(a) ? x : a, 0);
+      h += `<tr><td>${esc(p.place_text)}</td><td>${fmt(100 * p.seen_by_slim_lens, 1)} %</td>
+        <td>${fmt(p.mtf_ratio_worst, 3)} <span class="muted small">(${esc(p.mtf_worst_colour)}, ${esc(p.mtf_worst_direction)})</span></td><td>${fmt(p.mtf_low, 3)}</td>
+        <td>${fmt(maxOf(p.overshoot_pct), 2)}</td><td>${fmt(maxOf(p.ripple_vs_limit), 2)}</td><td>${fmt(p.position_shift_px, 2)}</td>
+        <td>${(br >= 0 ? "+" : "") + fmt(br, 2)}</td><td>${p.pass ? '<span class="tag ok">합격</span>' : '<span class="tag bad">불합격</span>'}</td>
+        <td>${esc((p.why || []).join(", ")) || "-"}</td></tr>`;
+    }
+    h += `</table></div><p class="muted small">MTF: 세 색 (R, G, B) 과 두 방향 (T = 반지름 방향, S = 그에 수직) 가운데 가장 낮은 값. 하한 (재는 오차를 뺀 값) 이 합격 비율 이상이어야 합격입니다.
+      물결은 1.00 이 한도입니다. 위치 어긋남과 밝기 차는 참고값입니다 (작업 파일에 한도를 주면 판정에 들어감).</p>`;
+    const pics = (v.places || []).filter(p => p.judged);
+    if (pics.length) {
+      h += '<h3 style="margin-top:14px">복원 그림</h3><p class="muted small">그림마다 왼쪽부터 슬림 렌즈 (위치와 밝기만 맞춤), 복원, 타겟 렌즈. 누르면 크게 봅니다.</p><div class="pics">';
+      for (const p of pics) for (const s of ["edge", "texture"]) {
+        const n = p.place + "_" + s + ".png";
+        if (r.pictures.includes(n)) h += `<figure><img loading="lazy" src="${esc(fileUrl("result/" + n, "work"))}" alt="${esc(n)}"><figcaption>${esc(p.place_text)}: ${s === "edge" ? "경계 장면" : "무늬 장면"} ${p.pass ? "(합격)" : "(불합격)"}</figcaption></figure>`;
+      }
+      h += "</div>";
+    }
+    vc.innerHTML = h;
+  }
+  let ph = "<h2>학습한 렌즈 성능표</h2>", any = false;
+  for (const role of ["target", "slim"]) {
+    const L = r.lenses[role] || {};
+    if (L.performance) { any = true; ph += `<h3 style="margin-top:12px">${LENS_WORDS[role]}</h3><div class="mdbox">${md(L.performance)}</div>`; }
+    if (L.compare) ph += `<details><summary>${LENS_WORDS[role]}: 설계 값과 학습한 값 비교</summary><div class="mdbox">${md(L.compare)}</div></details>`;
+  }
+  pc.innerHTML = any ? ph : ph + '<p class="muted">렌즈 학습 단계가 끝나면 여기에 나옵니다 (왜곡, 주변 광량, MTF).</p>';
+  let fh = '<h2>차트 자동 인식 (가상 촬영)</h2><p class="muted small">렌즈마다 설계로 가상 촬영한 차트에서 찾은 표적입니다. 초록 = 찾은 표적, 빨강 = 있어야 하는데 못 찾은 표적.</p>', anyF = false;
+  for (const role of ["target", "slim"]) {
+    const L = r.lenses[role] || {}, names = L.find_pictures || [];
+    for (const a of L.attention || []) fh += `<div class="note">주의 (${esc(LENS_WORDS[role])}, 차트 ${esc(a.chart || "")}): ${esc(a.what || JSON.stringify(a))}</div>`;
+    if (!names.length) continue;
+    anyF = true;
+    fh += `<details${role === "slim" ? " open" : ""}><summary><b>${LENS_WORDS[role]}</b> (차트 ${names.length}장)</summary><div class="pics">` +
+      names.map(n => `<figure><img loading="lazy" src="${esc(fileUrl("find/" + role + "/" + n, "work"))}" alt="${esc(n)}"><figcaption>${esc(n.replace(/\.chart\.png$/, ""))}</figcaption></figure>`).join("") + "</div></details>";
+  }
+  $("#autoFindCard").innerHTML = anyF ? fh : fh + '<p class="muted">차트 자동 인식 단계가 끝나면 여기에 나옵니다.</p>';
+  let sh = "<h2>설계 확인표</h2>", anyS = false;
+  for (const role of ["target", "slim"]) {
+    const L = r.lenses[role] || {};
+    if (L.fit && L.fit.fits === false) sh += `<div class="note red">${LENS_WORDS[role]}: 이 설계는 아직 영상 광선추적이 받지 못합니다.<br>${(L.fit.blocking || []).map(esc).join("<br>")}</div>`;
+    if (L.fit && L.fit.flags && L.fit.flags.length) sh += `<div class="note">${LENS_WORDS[role]}: ${(L.fit.flags || []).map(esc).join("<br>")}</div>`;
+    const rc = L.reference;
+    if (L.sheet && rc && rc.lines && rc.lines.length) {          // agreement with the design program's own numbers
+      const words = `<b>${LENS_WORDS[role]}</b>: ` + rc.lines.map(t => esc(String(t).trim())).join("<br>");
+      sh += rc.state === "differs" || rc.state === "failed" ? `<div class="note red">${words}</div>`
+        : rc.state === "agrees" ? `<div class="note blue">${words}</div>` : `<p class="muted small">${words}</p>`;
+    }
+    if (L.sheet) { anyS = true; sh += `<details${role === "target" ? " open" : ""}><summary><b>${LENS_WORDS[role]}</b></summary><pre class="sheet">${esc(L.sheet)}</pre></details>`; }
+  }
+  sc.innerHTML = anyS ? sh : sh + '<p class="muted">3. 실행 에서 \'설계 파일 읽기\' 를 누르면 여기에 나옵니다.</p>';
+  for (const img of document.querySelectorAll("#tab-result img, #findCard img")) img.onclick = () => { $("#zoomImg").src = img.src; $("#zoom").classList.remove("hidden"); };
+}
+$("#zoom").onclick = () => $("#zoom").classList.add("hidden");
+$("#btnReload").onclick = () => loadJob().catch(fail);
+$("#btnOpenResult").onclick = () => openFolder(S.job && S.job.results.verdict ? "result" : "work");
+
+/* ---------- chart photos ---------- */
+const PIC = /\.(png|tiff?|npy|jpe?g|bmp)$/i;
+function renderPhotos() {
+  const pick = $("#photoPick"), fc = $("#findCard");
+  if (!S.job) { pick.innerHTML = ""; fc.innerHTML = ""; return; }
+  const names = (S.job.files.chart_photos || []).filter(n => PIC.test(n));
+  const same = S.photoJob === S.jobId, seen = new Set(S.photoNames || []);          // keep the choices made on this job
+  const off = same ? new Set(Array.from(document.querySelectorAll("#photoPick input:not(:checked)")).map(x => x.value)) : new Set();
+  const flat = same ? $("#flatSelect").value : "";
+  pick.innerHTML = names.length ? '<div class="checks">' + names.map(n => `<label><input type="checkbox" value="${esc(n)}"${off.has(n) && seen.has(n) ? "" : " checked"}> ${esc(n)}</label>`).join("") + "</div>"
+    : '<p class="muted">차트 사진이 없습니다. 2. 작업과 파일 의 \'차트 사진\' 에 넣으십시오.</p>';
+  $("#flatSelect").innerHTML = '<option value="">없음</option>' + names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join("");
+  $("#flatSelect").value = names.includes(flat) ? flat : "";
+  S.photoJob = S.jobId; S.photoNames = names;
+  const shots = S.job.results.chart_find || [];
+  if (!shots.length) { fc.innerHTML = '<h2>인식 결과</h2><p class="muted">아직 없습니다.</p>'; return; }
+  const NOTE = {low_match: "일치도가 낮음 (돌려 찍었으면 '90° 돌린 차트도 찾기' 를 켜고 다시)", ambiguous_repeat: "되풀이 무늬라 한 칸 밀린 자리와 구별이 안 됨 (차트 가장자리나 표식이 들어오게 찍기)",
+    ambiguous_chart: "이 사진에서는 다른 차트와 구별이 안 됨"};
+  let h = '<h2>인식 결과</h2><p class="muted small">초록 = 찾은 표적, 빨강 = 있어야 하는데 못 찾은 표적. 결과 파일은 작업 폴더의 chart_find 에 있습니다.</p><div class="pics">';
+  for (const s of shots) {
+    let line;
+    if (!s.chart) line = '<span class="tag bad">알아보지 못함</span> ' + esc(s.reason || "");
+    else if (s.chart === "flat") line = '<span class="tag na">무늬 없는 면</span>';
+    else line = `<span class="tag ${s.notes.length ? "warn" : "ok"}">${esc(s.chart)}</span> 찾은 표적 ${esc(s.found)} / ${esc(s.targets)}, 일치도 ${fmt(s.score, 3)}`;
+    const notes = s.notes.map(k => NOTE[k] + (k === "ambiguous_chart" && s.alike ? ": " + s.alike.join(", ") : "")).map(x => `<div class="small" style="color:var(--amber)">${esc(x)}</div>`).join("");
+    h += `<figure>${s.picture ? `<img loading="lazy" src="${esc(fileUrl(s.picture))}" alt="">` : ""}<figcaption><b>${esc(s.name)}</b><br>${line}${notes}</figcaption></figure>`;
+  }
+  fc.innerHTML = h + "</div>";
+  for (const img of fc.querySelectorAll("img")) img.onclick = () => { $("#zoomImg").src = img.src; $("#zoom").classList.remove("hidden"); };
+}
+$("#btnFind").onclick = () => {
+  const photos = Array.from(document.querySelectorAll("#photoPick input:checked")).map(x => x.value);
+  const flat = $("#flatSelect").value;
+  startRun({kind: "chartfind", id: S.jobId, photos: photos.filter(p => p !== flat), flat: flat, size: $("#sizeSelect").value, any_turn: $("#anyTurn").checked});
+};
+
+/* ---------- quit ---------- */
+$("#btnQuit").onclick = async () => {
+  if (!confirm("프로그램을 끝낼까요? 돌고 있는 명령도 멈춥니다.")) return;
+  try { await api("/api/quit", {json: {}}); } catch (e) { /* closing */ }
+  clearTimeout(pollTimer);
+  document.body.innerHTML = '<div class="offline"><div><div class="big">프로그램을 끝냈습니다</div><p class="muted">이 탭을 닫아도 됩니다. 다시 쓰려면 START_UI 를 실행하십시오.</p></div></div>';
+};
+
+/* ---------- start ---------- */
+function stickTabs() {                       // the tab row sits right under the header, whatever height the header has on this screen
+  const h = $("header");
+  $("#tabs").style.top = (getComputedStyle(h).position === "sticky" ? h.offsetHeight : 0) + "px";
+}
+addEventListener("resize", stickTabs);
+(async () => {
+  stickTabs();
+  showTab(localStorage.getItem("lr_tab") || "setup");
+  try { await loadInfo(); } catch (e) { fail(e); }
+  try { await loadJobs(); } catch (e) { fail(e); }
+  try { const st = await api("/api/run?since=0"); S.runId = st.run_id; applyRun(st); if (st.running) openLog(!FLOW_KINDS.includes(st.kind)); } catch (e) { /* the poll says it */ }
+  schedule();
+})();
+</script>
+</body>
+</html>

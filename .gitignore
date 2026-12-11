@@ -1,0 +1,11 @@
+# made while using the program: keep them out of commits (job folders hold your own design files)
+work/
+jobs/
+.venv/
+.venv.broken/
+.python/
+.python.part/
+.setup.lock
+__pycache__/
+.pytest_cache/
+*.pyc

@@ -1,0 +1,85 @@
+# 센서 양식 (lensrestore)
+# 보통은 name 과 pixel_pitch_um 두 줄만 고칩니다. 나머지는 그대로 두십시오.
+# 화소 수는 지금 4000 x 3000 만 됩니다 (다른 값이면 작업을 시작할 때 거절합니다).
+
+name: my_sensor                    # ← 채움: 센서 이름 (자유롭게, 영문과 숫자)
+pixel_pitch_um: 2.0                # ← 채움: 화소 크기 (µm)
+width_px: 4000                     # 그대로 (가로 화소 수)
+height_px: 3000                    # 그대로 (세로 화소 수)
+fill_factor: 1.0                   # 그대로
+cfa: RGGB                          # 기록용 (가상 촬영은 화소마다 세 색을 다 가진 영상이라 쓰지 않음)
+noise:                             # 그대로 (노이즈는 아직 넣지 않음)
+  enabled: false
+  read_noise: 0.0
+  shot_noise_gain: 0.0
+test_mode:                         # 그대로 (미리보기는 1/4 크기, 원래 해상도 창은 256 화소)
+  enabled: true
+  preview_bin: 4
+  native_window_px: 256
+  native_window_fields:
+  - 0.0
+  - 0.35
+  - 0.6
+  - 0.8
+  - 0.95
+  full_frame_native: false
+
+# 색 채널의 분광 모양. 모르면 그대로 두십시오 (보통의 컬러 센서 모양이며, 실제로 잰 부품 값이 아닙니다).
+# 센서 회사의 분광 감도 곡선이 있으면 아래 모양의 수 (가장자리 파장, 폭, 높이) 를 그 곡선에 맞춰 고칠 수 있습니다.
+# 잰 곡선 표를 그대로 넣는 곳은 아직 없습니다.
+spectral:
+  grid_nm:                         # 계산 파장 범위와 간격 (nm)
+  - 380
+  - 720
+  - 1
+  photon_weighting: true
+  ir_cut:                          # 적외선 차단 필터 (파장 nm)
+    type: logistic_bandpass
+    t_max: 0.97
+    uv_edge_nm: 400
+    uv_width_nm: 6
+    ir_edge_nm: 650
+    ir_width_nm: 7
+  silicon_qe:                      # 실리콘 양자 효율
+    type: gaussian
+    peak: 0.8
+    centre_nm: 540
+    sigma_nm: 135
+  cfa:                             # 색 필터 R, G, B
+    R:
+      type: logistic_longpass
+      base: 0.02
+      peak: 0.9
+      edge_nm: 580
+      width_nm: 9
+    G:
+      type: asym_gaussian
+      base: 0.03
+      peak: 0.88
+      centre_nm: 535
+      sigma_left_nm: 40
+      sigma_right_nm: 45
+    B:
+      type: asym_gaussian
+      base: 0.03
+      peak: 0.87
+      centre_nm: 450
+      sigma_left_nm: 55
+      sigma_right_nm: 35
+  quadrature:                      # 그대로 (계산에 쓰는 파장 수를 정하는 설정)
+    reference_points: 15
+    candidates:
+    - 3
+    - 5
+    - 7
+    - 9
+    - 11
+    - 13
+    psf_l1_max: 0.01
+    mtf50_rel_max: 0.01
+    test_fields_r:
+    - 0.0
+    - 0.6
+    - 0.85
+    - 0.95
+    - 1.0

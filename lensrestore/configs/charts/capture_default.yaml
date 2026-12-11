@@ -1,0 +1,34 @@
+# capture plan of the simulated chart stand
+version: 2
+dz_um:
+- -20.0
+- -10.0
+- 10.0
+- 20.0
+shot_plan:
+  mode: plan
+  through_focus_charts:
+  - micro_dot
+  - edge_grid
+  - micro_dot_x
+af_error_sigma_um: 0.0
+af_scale_sigma: 0.0
+af_error_clip_sigma: 3.0
+focus_range_um: 23.0
+psf_half_max: 240
+table_storage: q16
+framing_jitter:
+  enabled: false
+  roll_deg: 0.3
+  offset_cu: 0.005
+  overfill: 0.01
+flat_level: 1.0
+preview:
+  bin: null
+  node_px: 64
+  S: 4
+window:
+  node_px: 16
+  S: 6
+window_jitter_px: 0
+min_target_margin_px: 8

@@ -1,0 +1,78 @@
+# EXAMPLE sensor: replace the values with those of your sensor (the spectral block is a typical colour sensor, not a measured part)
+name: example_sensor
+pixel_pitch_um: 2.0
+width_px: 4000
+height_px: 3000
+fill_factor: 1.0
+cfa: RGGB
+noise:
+  enabled: false
+  read_noise: 0.0
+  shot_noise_gain: 0.0
+test_mode:
+  enabled: true
+  preview_bin: 4
+  native_window_px: 256
+  native_window_fields:
+  - 0.0
+  - 0.35
+  - 0.6
+  - 0.8
+  - 0.95
+  full_frame_native: false
+spectral:
+  grid_nm:
+  - 380
+  - 720
+  - 1
+  photon_weighting: true
+  ir_cut:
+    type: logistic_bandpass
+    t_max: 0.97
+    uv_edge_nm: 400
+    uv_width_nm: 6
+    ir_edge_nm: 650
+    ir_width_nm: 7
+  silicon_qe:
+    type: gaussian
+    peak: 0.8
+    centre_nm: 540
+    sigma_nm: 135
+  cfa:
+    R:
+      type: logistic_longpass
+      base: 0.02
+      peak: 0.9
+      edge_nm: 580
+      width_nm: 9
+    G:
+      type: asym_gaussian
+      base: 0.03
+      peak: 0.88
+      centre_nm: 535
+      sigma_left_nm: 40
+      sigma_right_nm: 45
+    B:
+      type: asym_gaussian
+      base: 0.03
+      peak: 0.87
+      centre_nm: 450
+      sigma_left_nm: 55
+      sigma_right_nm: 35
+  quadrature:
+    reference_points: 15
+    candidates:
+    - 3
+    - 5
+    - 7
+    - 9
+    - 11
+    - 13
+    psf_l1_max: 0.01
+    mtf50_rel_max: 0.01
+    test_fields_r:
+    - 0.0
+    - 0.6
+    - 0.85
+    - 0.95
+    - 1.0
