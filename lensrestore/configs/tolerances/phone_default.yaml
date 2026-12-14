@@ -1,0 +1,39 @@
+# build tolerances of a lens unit (used only when a unit other than the nominal design is asked for)
+name: phone_default
+truncate_sigma: 3.0
+surface:
+  power_fringes_sigma: 1.0
+  fringe_wavelength_um: 0.6328
+  conic_sag_um_sigma: 0.1
+  asphere_form_um_sigma: 0.1
+element:
+  center_thickness_um_sigma: 3.0
+  index_sigma: 0.0002
+  abbe_sigma: 0.15
+airgap:
+  thickness_um_sigma: 3.0
+filter:
+  thickness_um_sigma: 5.0
+  index_sigma: 0.0002
+sensor:
+  tilt_deg_sigma: 0.03
+  rot_deg_sigma: 0.1
+  shift_um_sigma: 10.0
+compensator:
+  type: image_distance
+  range_um: 60.0
+  fields_r:
+  - 0.0
+  - 0.35
+  - 0.6
+  - 0.8
+  field_weights:
+  - 0.4
+  - 0.2
+  - 0.2
+  - 0.2
+  channel_weights:
+  - 0.25
+  - 0.5
+  - 0.25
+  metric: polychromatic RMS wavefront error (piston+tilt removed) squared, weighted sum

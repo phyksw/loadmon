@@ -1,0 +1,450 @@
+# chart definitions (sizes in nominal sensor pixels; chart unit = half diagonal of the picture)
+version: 1
+levels:
+  paper: 0.8
+  ink: 0.2
+framing:
+  overfill: 0.0
+  roll_deg: 0.0
+  offset_cu:
+  - 0.0
+  - 0.0
+  fit_margin_px: 16
+  fit_step: 0.0025
+field_point_sets:
+  grid27:
+  - rho: 0.0
+    az:
+    - 0
+  - rho: 0.3
+    az:
+    - 0
+    - 90
+    - 180
+    - -90
+  - rho: 0.52
+    az:
+    - diag
+  - rho: 0.7
+    az:
+    - 0
+    - 180
+  - rho: 0.72
+    az:
+    - diag
+  - rho: 0.88
+    az:
+    - diag
+  - rho: 0.955
+    az:
+    - diag
+  - xy:
+    - - -0.74
+      - 0.0
+    - - 0.74
+      - 0.0
+    - - 0.0
+      - -0.52
+    - - 0.0
+      - 0.52
+  ring25:
+  - rho: 0.0
+    az:
+    - 0
+  - rho: 0.25
+    az:
+    - 45
+    - 135
+    - -135
+    - -45
+  - rho: 0.45
+    az:
+    - 15
+    - 105
+    - -165
+    - -75
+  - rho: 0.62
+    az:
+    - 20
+    - 160
+    - -160
+    - -20
+  - rho: 0.8
+    az:
+    - 23
+    - 157
+    - -157
+    - -23
+  - rho: 0.935
+    az:
+    - diag
+  - xy:
+    - - 0.72
+      - 0.27
+    - - -0.72
+      - -0.27
+    - - 0.3
+      - -0.54
+    - - -0.3
+      - 0.54
+  star19:
+  - rho: 0.0
+    az:
+    - 0
+  - rho: 0.4
+    az:
+    - 10
+    - 70
+    - 110
+    - -170
+    - -110
+    - -70
+  - rho: 0.72
+    az:
+    - 20
+    - 160
+    - -160
+    - -20
+  - rho: 0.91
+    az:
+    - diag
+  - xy:
+    - - 0.3
+      - -0.5
+    - - -0.3
+      - 0.5
+    - - 0.3
+      - 0.5
+    - - -0.3
+      - -0.5
+  noise21:
+  - rho: 0.0
+    az:
+    - 0
+  - rho: 0.3
+    az:
+    - 22.5
+    - 112.5
+    - -157.5
+    - -67.5
+  - rho: 0.55
+    az:
+    - 60
+    - 120
+    - -120
+    - -60
+  - rho: 0.75
+    az:
+    - 20
+    - 160
+    - -160
+    - -20
+  - rho: 0.94
+    az:
+    - diag
+  - xy:
+    - - 0.74
+      - -0.27
+    - - -0.74
+      - 0.27
+    - - -0.2
+      - -0.55
+    - - 0.2
+      - 0.55
+  edge4:
+  - rho: 0.0
+    az:
+    - 0
+  - rho: 0.4
+    az:
+    - diag_a
+  - rho: 0.6
+    az:
+    - diag_b
+  - xy:
+    - - -0.735
+      - 0.0
+    - - 0.735
+      - 0.0
+    - - 0.0
+      - -0.53
+    - - 0.0
+      - 0.53
+  - rho: 0.78
+    az:
+    - diag
+  - rho: 0.89
+    az:
+    - diag
+  dense_psf:
+  - rho: 0.0
+    az:
+    - 0
+  - rho: 0.2
+    az:
+    - diag_a
+  - rho: 0.4
+    az:
+    - diag_b
+  - rho: 0.4
+    az:
+    - 0
+    - 90
+    - 180
+    - -90
+  - rho: 0.55
+    az:
+    - diag_a
+  - rho: 0.7
+    az:
+    - diag_b
+  - xy:
+    - - -0.735
+      - 0.0
+    - - 0.735
+      - 0.0
+    - - 0.0
+      - -0.53
+    - - 0.0
+      - 0.53
+  - rho: 0.8
+    az:
+    - diag
+  - rho: 0.86
+    az:
+    - diag
+  - rho: 0.91
+    az:
+    - diag
+  - rho: 0.955
+    az:
+    - diag
+  dense_psf_plus:
+  - rho: 0.0
+    az:
+    - 0
+  - rho: 0.09
+    az:
+    - diag_b
+  - rho: 0.2
+    az:
+    - diag_a
+  - rho: 0.3
+    az:
+    - diag_b
+  - rho: 0.4
+    az:
+    - diag_b
+  - rho: 0.4
+    az:
+    - 0
+    - 90
+    - 180
+    - -90
+  - rho: 0.48
+    az:
+    - diag_a
+  - rho: 0.55
+    az:
+    - diag_a
+  - rho: 0.62
+    az:
+    - diag_b
+  - rho: 0.7
+    az:
+    - diag_b
+  - xy:
+    - - -0.735
+      - 0.0
+    - - 0.735
+      - 0.0
+    - - 0.0
+      - -0.53
+    - - 0.0
+      - 0.53
+  - rho: 0.8
+    az:
+    - diag
+  - rho: 0.86
+    az:
+    - diag
+  - rho: 0.91
+    az:
+    - diag
+  - rho: 0.955
+    az:
+    - diag
+charts:
+  edge_grid:
+    split: learn_set
+    family: slanted_edge_grid
+    title: Slanted-edge pairs, four edge directions per field point
+    params:
+      layout: dir4
+      field_points: edge4
+      side_px: 56
+      esf_half_width_px: 32
+      esf_corner_clear_px: 14
+      pair_sep_px: 120
+      min_lattice_dev_deg: 5.0
+      window_px: 144
+      corner:
+        rho: 0.982
+        side_px: 16
+        margin_px: 16
+        window_px: 96
+  dot_grid:
+    split: learn_set
+    family: dot_grid
+    title: Dot grid (dark dots)
+    params:
+      pitch_px: 120
+      radius_px: 11
+      extent_cu:
+      - 0.78
+      - 0.58
+      roi_points: grid27
+      window_px: 96
+      corner:
+        rho: 0.982
+        radius_px: 6
+        margin_px: 16
+        window_px: 96
+  checker_x:
+    split: learn_set
+    family: checkerboard_x
+    title: Checkerboard with X corners
+    params:
+      square_px: 140
+      angle_deg: 3.0
+      extent_cu:
+      - 0.8
+      - 0.6
+      member_margin_sq: 0.5
+      target_half_px: 44
+      roi_points: grid27
+      window_px: 128
+      corner:
+        rho: 0.982
+        half_px: 10
+        knockout_half_px: 44
+        margin_px: 16
+        phase: A
+        window_px: 96
+  micro_dot:
+    split: learn_set
+    family: micro_dot_panel
+    title: Micro-dot panels
+    params:
+      dot_radius_px: 1.2
+      angle_deg: 3.0
+      phase_seed: 8
+      panel_points: dense_psf
+      zones:
+      - - 0.8
+        - 4
+        - 24
+      - - 0.875
+        - 3
+        - 32
+      - - 0.94
+        - 3
+        - 40
+      - - 0.97
+        - 2
+        - 40
+      corner:
+        rho: 0.982
+        margin_px: 16
+        window_px: 96
+      fiducials:
+        half_size_px: 40
+        points:
+        - rho: 0.62
+          az:
+          - 15
+          - 165
+          - -165
+          - -15
+        - rho: 0.3
+          az:
+          - 60
+          - 120
+          - -120
+          - -60
+  micro_dot_x:
+    split: learn_set
+    family: micro_dot_panel
+    title: Micro-dot panels, all radii covered
+    params:
+      dot_radius_px: 1.2
+      angle_deg: 3.0
+      phase_seed: 8
+      panel_points: dense_psf_plus
+      zones:
+      - - 0.8
+        - 4
+        - 24
+      - - 0.875
+        - 3
+        - 32
+      - - 0.94
+        - 3
+        - 40
+      - - 0.97
+        - 2
+        - 40
+      corner:
+        rho: 0.982
+        margin_px: 16
+        window_px: 96
+      fiducials:
+        half_size_px: 40
+        points:
+        - rho: 0.62
+          az:
+          - 15
+          - 165
+          - -165
+          - -15
+        - rho: 0.3
+          az:
+          - 60
+          - 120
+          - -120
+          - -60
+  ring_chart:
+    split: check_set
+    family: circle_ring
+    title: Circle and ring targets
+    params:
+      roi_points: ring25
+      r_out_px: 44
+      ring_width_frac: 0.35
+      kinds:
+      - ring
+      - disc
+      window_px: 144
+  siemens_chart:
+    split: check_set
+    family: siemens_star
+    title: Siemens stars
+    params:
+      roi_points: star19
+      radius_px: 72
+      n_cycles: 36
+      profile: sine
+      window_px: 192
+  noise_chart:
+    split: check_set
+    family: random_noise
+    title: Random-noise patches
+    params:
+      roi_points: noise21
+      side_px: 64
+      cell_px: 1.0
+      kinds:
+      - bernoulli
+      - white
+      seed: 7
+      window_px: 128

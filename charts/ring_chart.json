@@ -1,0 +1,1189 @@
+{
+ "schema": "chart_zoo.layout/1",
+ "chart_id": "ring_chart",
+ "split": "check_set",
+ "family": "circle_ring",
+ "title": "Circle and ring targets",
+ "params": {
+  "roi_points": "ring25",
+  "r_out_px": 44,
+  "ring_width_frac": 0.35,
+  "kinds": [
+   "ring",
+   "disc"
+  ],
+  "window_px": 144
+ },
+ "params_sha256": "388d5d8534613ec9e5a8e1dc8392db157a3a03b7babdd74d0e5a5b2b446e47fd",
+ "frame": {
+  "aspect": "4000:3000",
+  "half_width": 0.8,
+  "half_height": 0.6,
+  "px_cu_nominal": 0.0004,
+  "sensor": "example_sensor",
+  "sensor_config": "configs/sensors/example.yaml"
+ },
+ "coords": {
+  "unit": "cu = half diagonal of the active area (sensor aspect)",
+  "origin": "chart centre = optical axis",
+  "x": "right",
+  "y": "down (upright read-out image)",
+  "angles": "deg, 0 = +x, positive = clockwise on screen; azimuth = atan2(y, x)",
+  "px_nominal": "1 nominal native pixel = px_cu_nominal cu (sensor half diagonal in px = 1 cu)"
+ },
+ "levels": {
+  "paper": 0.8,
+  "ink": 0.2
+ },
+ "background": "paper (the chart plane beyond the active area is paper too)",
+ "field_mapping": "planar chart at infinity, perpendicular to the optical axis: (u, v) = T_c * R(roll) * ((x, y) - offset) are the gnomonic coordinates (l/n, m/n) of the incoming ray (lensrestore.engine.optrender convention, upright read-out frame); field angle = atan(T_c * rho), azimuth = atan2(v, u); T_c = tan(theta_corner of the nominal design, G 0.540 um chief ray at the sensor corner) * (1 + overfill).  The unit's real chief rays (distortion, lateral colour, tilt, shift, defocus breathing) then place the point on the sensor (lensrestore.engine.optrender renderer).",
+ "elements": [
+  {
+   "id": 0,
+   "type": "ring",
+   "polarity": "dark",
+   "center": [
+    0.0,
+    0.0
+   ],
+   "r_in": 0.01144,
+   "r_out": 0.0176,
+   "bbox": [
+    -0.0176,
+    -0.0176,
+    0.0176,
+    0.0176
+   ]
+  },
+  {
+   "id": 1,
+   "type": "disc",
+   "polarity": "dark",
+   "center": [
+    0.176776695,
+    0.176776695
+   ],
+   "radius": 0.0176,
+   "bbox": [
+    0.159176695,
+    0.159176695,
+    0.194376695,
+    0.194376695
+   ],
+   "subtype": "circle"
+  },
+  {
+   "id": 2,
+   "type": "ring",
+   "polarity": "dark",
+   "center": [
+    -0.176776695,
+    0.176776695
+   ],
+   "r_in": 0.01144,
+   "r_out": 0.0176,
+   "bbox": [
+    -0.194376695,
+    0.159176695,
+    -0.159176695,
+    0.194376695
+   ]
+  },
+  {
+   "id": 3,
+   "type": "disc",
+   "polarity": "dark",
+   "center": [
+    -0.176776695,
+    -0.176776695
+   ],
+   "radius": 0.0176,
+   "bbox": [
+    -0.194376695,
+    -0.194376695,
+    -0.159176695,
+    -0.159176695
+   ],
+   "subtype": "circle"
+  },
+  {
+   "id": 4,
+   "type": "ring",
+   "polarity": "dark",
+   "center": [
+    0.176776695,
+    -0.176776695
+   ],
+   "r_in": 0.01144,
+   "r_out": 0.0176,
+   "bbox": [
+    0.159176695,
+    -0.194376695,
+    0.194376695,
+    -0.159176695
+   ]
+  },
+  {
+   "id": 5,
+   "type": "disc",
+   "polarity": "dark",
+   "center": [
+    0.434666622,
+    0.11646857
+   ],
+   "radius": 0.0176,
+   "bbox": [
+    0.417066622,
+    0.09886857,
+    0.452266622,
+    0.13406857
+   ],
+   "subtype": "circle"
+  },
+  {
+   "id": 6,
+   "type": "ring",
+   "polarity": "dark",
+   "center": [
+    -0.11646857,
+    0.434666622
+   ],
+   "r_in": 0.01144,
+   "r_out": 0.0176,
+   "bbox": [
+    -0.13406857,
+    0.417066622,
+    -0.09886857,
+    0.452266622
+   ]
+  },
+  {
+   "id": 7,
+   "type": "disc",
+   "polarity": "dark",
+   "center": [
+    -0.434666622,
+    -0.11646857
+   ],
+   "radius": 0.0176,
+   "bbox": [
+    -0.452266622,
+    -0.13406857,
+    -0.417066622,
+    -0.09886857
+   ],
+   "subtype": "circle"
+  },
+  {
+   "id": 8,
+   "type": "ring",
+   "polarity": "dark",
+   "center": [
+    0.11646857,
+    -0.434666622
+   ],
+   "r_in": 0.01144,
+   "r_out": 0.0176,
+   "bbox": [
+    0.09886857,
+    -0.452266622,
+    0.13406857,
+    -0.417066622
+   ]
+  },
+  {
+   "id": 9,
+   "type": "disc",
+   "polarity": "dark",
+   "center": [
+    0.582609425,
+    0.212052489
+   ],
+   "radius": 0.0176,
+   "bbox": [
+    0.565009425,
+    0.194452489,
+    0.600209425,
+    0.229652489
+   ],
+   "subtype": "circle"
+  },
+  {
+   "id": 10,
+   "type": "ring",
+   "polarity": "dark",
+   "center": [
+    -0.582609425,
+    0.212052489
+   ],
+   "r_in": 0.01144,
+   "r_out": 0.0176,
+   "bbox": [
+    -0.600209425,
+    0.194452489,
+    -0.565009425,
+    0.229652489
+   ]
+  },
+  {
+   "id": 11,
+   "type": "disc",
+   "polarity": "dark",
+   "center": [
+    -0.582609425,
+    -0.212052489
+   ],
+   "radius": 0.0176,
+   "bbox": [
+    -0.600209425,
+    -0.229652489,
+    -0.565009425,
+    -0.194452489
+   ],
+   "subtype": "circle"
+  },
+  {
+   "id": 12,
+   "type": "ring",
+   "polarity": "dark",
+   "center": [
+    0.582609425,
+    -0.212052489
+   ],
+   "r_in": 0.01144,
+   "r_out": 0.0176,
+   "bbox": [
+    0.565009425,
+    -0.229652489,
+    0.600209425,
+    -0.194452489
+   ]
+  },
+  {
+   "id": 13,
+   "type": "disc",
+   "polarity": "dark",
+   "center": [
+    0.736403883,
+    0.312584903
+   ],
+   "radius": 0.0176,
+   "bbox": [
+    0.718803883,
+    0.294984903,
+    0.754003883,
+    0.330184903
+   ],
+   "subtype": "circle"
+  },
+  {
+   "id": 14,
+   "type": "ring",
+   "polarity": "dark",
+   "center": [
+    -0.736403883,
+    0.312584903
+   ],
+   "r_in": 0.01144,
+   "r_out": 0.0176,
+   "bbox": [
+    -0.754003883,
+    0.294984903,
+    -0.718803883,
+    0.330184903
+   ]
+  },
+  {
+   "id": 15,
+   "type": "disc",
+   "polarity": "dark",
+   "center": [
+    -0.736403883,
+    -0.312584903
+   ],
+   "radius": 0.0176,
+   "bbox": [
+    -0.754003883,
+    -0.330184903,
+    -0.718803883,
+    -0.294984903
+   ],
+   "subtype": "circle"
+  },
+  {
+   "id": 16,
+   "type": "ring",
+   "polarity": "dark",
+   "center": [
+    0.736403883,
+    -0.312584903
+   ],
+   "r_in": 0.01144,
+   "r_out": 0.0176,
+   "bbox": [
+    0.718803883,
+    -0.330184903,
+    0.754003883,
+    -0.294984903
+   ]
+  },
+  {
+   "id": 17,
+   "type": "disc",
+   "polarity": "dark",
+   "center": [
+    0.748,
+    0.561
+   ],
+   "radius": 0.0176,
+   "bbox": [
+    0.7304,
+    0.5434,
+    0.7656,
+    0.5786
+   ],
+   "subtype": "circle"
+  },
+  {
+   "id": 18,
+   "type": "ring",
+   "polarity": "dark",
+   "center": [
+    -0.748,
+    0.561
+   ],
+   "r_in": 0.01144,
+   "r_out": 0.0176,
+   "bbox": [
+    -0.7656,
+    0.5434,
+    -0.7304,
+    0.5786
+   ]
+  },
+  {
+   "id": 19,
+   "type": "disc",
+   "polarity": "dark",
+   "center": [
+    -0.748,
+    -0.561
+   ],
+   "radius": 0.0176,
+   "bbox": [
+    -0.7656,
+    -0.5786,
+    -0.7304,
+    -0.5434
+   ],
+   "subtype": "circle"
+  },
+  {
+   "id": 20,
+   "type": "ring",
+   "polarity": "dark",
+   "center": [
+    0.748,
+    -0.561
+   ],
+   "r_in": 0.01144,
+   "r_out": 0.0176,
+   "bbox": [
+    0.7304,
+    -0.5786,
+    0.7656,
+    -0.5434
+   ]
+  },
+  {
+   "id": 21,
+   "type": "disc",
+   "polarity": "dark",
+   "center": [
+    0.72,
+    0.27
+   ],
+   "radius": 0.0176,
+   "bbox": [
+    0.7024,
+    0.2524,
+    0.7376,
+    0.2876
+   ],
+   "subtype": "circle"
+  },
+  {
+   "id": 22,
+   "type": "ring",
+   "polarity": "dark",
+   "center": [
+    -0.72,
+    -0.27
+   ],
+   "r_in": 0.01144,
+   "r_out": 0.0176,
+   "bbox": [
+    -0.7376,
+    -0.2876,
+    -0.7024,
+    -0.2524
+   ]
+  },
+  {
+   "id": 23,
+   "type": "disc",
+   "polarity": "dark",
+   "center": [
+    0.3,
+    -0.54
+   ],
+   "radius": 0.0176,
+   "bbox": [
+    0.2824,
+    -0.5576,
+    0.3176,
+    -0.5224
+   ],
+   "subtype": "circle"
+  },
+  {
+   "id": 24,
+   "type": "ring",
+   "polarity": "dark",
+   "center": [
+    -0.3,
+    0.54
+   ],
+   "r_in": 0.01144,
+   "r_out": 0.0176,
+   "bbox": [
+    -0.3176,
+    0.5224,
+    -0.2824,
+    0.5576
+   ]
+  }
+ ],
+ "lattices": [],
+ "rois": [
+  {
+   "roi_id": "roi_00",
+   "kind": "ring",
+   "element_ids": [
+    0
+   ],
+   "lattice_refs": [],
+   "center": [
+    0.0,
+    0.0
+   ],
+   "rho": 0.0,
+   "azimuth_deg": 0.0,
+   "half_extent": [
+    0.0176,
+    0.0176
+   ],
+   "window_px": 144,
+   "field_point": [
+    0.0,
+    0.0
+   ],
+   "measures": [
+    "psf",
+    "centroid",
+    "edge_mtf_all_orientations"
+   ]
+  },
+  {
+   "roi_id": "roi_01",
+   "kind": "disc",
+   "element_ids": [
+    1
+   ],
+   "lattice_refs": [],
+   "center": [
+    0.176776695,
+    0.176776695
+   ],
+   "rho": 0.25,
+   "azimuth_deg": 45.0,
+   "half_extent": [
+    0.0176,
+    0.0176
+   ],
+   "window_px": 144,
+   "field_point": [
+    0.176776695,
+    0.176776695
+   ],
+   "measures": [
+    "psf",
+    "centroid",
+    "edge_mtf_all_orientations"
+   ]
+  },
+  {
+   "roi_id": "roi_02",
+   "kind": "ring",
+   "element_ids": [
+    2
+   ],
+   "lattice_refs": [],
+   "center": [
+    -0.176776695,
+    0.176776695
+   ],
+   "rho": 0.25,
+   "azimuth_deg": 135.0,
+   "half_extent": [
+    0.0176,
+    0.0176
+   ],
+   "window_px": 144,
+   "field_point": [
+    -0.176776695,
+    0.176776695
+   ],
+   "measures": [
+    "psf",
+    "centroid",
+    "edge_mtf_all_orientations"
+   ]
+  },
+  {
+   "roi_id": "roi_03",
+   "kind": "disc",
+   "element_ids": [
+    3
+   ],
+   "lattice_refs": [],
+   "center": [
+    -0.176776695,
+    -0.176776695
+   ],
+   "rho": 0.25,
+   "azimuth_deg": -135.0,
+   "half_extent": [
+    0.0176,
+    0.0176
+   ],
+   "window_px": 144,
+   "field_point": [
+    -0.176776695,
+    -0.176776695
+   ],
+   "measures": [
+    "psf",
+    "centroid",
+    "edge_mtf_all_orientations"
+   ]
+  },
+  {
+   "roi_id": "roi_04",
+   "kind": "ring",
+   "element_ids": [
+    4
+   ],
+   "lattice_refs": [],
+   "center": [
+    0.176776695,
+    -0.176776695
+   ],
+   "rho": 0.25,
+   "azimuth_deg": -45.0,
+   "half_extent": [
+    0.0176,
+    0.0176
+   ],
+   "window_px": 144,
+   "field_point": [
+    0.176776695,
+    -0.176776695
+   ],
+   "measures": [
+    "psf",
+    "centroid",
+    "edge_mtf_all_orientations"
+   ]
+  },
+  {
+   "roi_id": "roi_05",
+   "kind": "disc",
+   "element_ids": [
+    5
+   ],
+   "lattice_refs": [],
+   "center": [
+    0.434666622,
+    0.11646857
+   ],
+   "rho": 0.45,
+   "azimuth_deg": 15.0,
+   "half_extent": [
+    0.0176,
+    0.0176
+   ],
+   "window_px": 144,
+   "field_point": [
+    0.434666622,
+    0.11646857
+   ],
+   "measures": [
+    "psf",
+    "centroid",
+    "edge_mtf_all_orientations"
+   ]
+  },
+  {
+   "roi_id": "roi_06",
+   "kind": "ring",
+   "element_ids": [
+    6
+   ],
+   "lattice_refs": [],
+   "center": [
+    -0.11646857,
+    0.434666622
+   ],
+   "rho": 0.45,
+   "azimuth_deg": 105.0,
+   "half_extent": [
+    0.0176,
+    0.0176
+   ],
+   "window_px": 144,
+   "field_point": [
+    -0.11646857,
+    0.434666622
+   ],
+   "measures": [
+    "psf",
+    "centroid",
+    "edge_mtf_all_orientations"
+   ]
+  },
+  {
+   "roi_id": "roi_07",
+   "kind": "disc",
+   "element_ids": [
+    7
+   ],
+   "lattice_refs": [],
+   "center": [
+    -0.434666622,
+    -0.11646857
+   ],
+   "rho": 0.45,
+   "azimuth_deg": -165.0,
+   "half_extent": [
+    0.0176,
+    0.0176
+   ],
+   "window_px": 144,
+   "field_point": [
+    -0.434666622,
+    -0.11646857
+   ],
+   "measures": [
+    "psf",
+    "centroid",
+    "edge_mtf_all_orientations"
+   ]
+  },
+  {
+   "roi_id": "roi_08",
+   "kind": "ring",
+   "element_ids": [
+    8
+   ],
+   "lattice_refs": [],
+   "center": [
+    0.11646857,
+    -0.434666622
+   ],
+   "rho": 0.45,
+   "azimuth_deg": -75.0,
+   "half_extent": [
+    0.0176,
+    0.0176
+   ],
+   "window_px": 144,
+   "field_point": [
+    0.11646857,
+    -0.434666622
+   ],
+   "measures": [
+    "psf",
+    "centroid",
+    "edge_mtf_all_orientations"
+   ]
+  },
+  {
+   "roi_id": "roi_09",
+   "kind": "disc",
+   "element_ids": [
+    9
+   ],
+   "lattice_refs": [],
+   "center": [
+    0.582609425,
+    0.212052489
+   ],
+   "rho": 0.62,
+   "azimuth_deg": 20.0,
+   "half_extent": [
+    0.0176,
+    0.0176
+   ],
+   "window_px": 144,
+   "field_point": [
+    0.582609425,
+    0.212052489
+   ],
+   "measures": [
+    "psf",
+    "centroid",
+    "edge_mtf_all_orientations"
+   ]
+  },
+  {
+   "roi_id": "roi_10",
+   "kind": "ring",
+   "element_ids": [
+    10
+   ],
+   "lattice_refs": [],
+   "center": [
+    -0.582609425,
+    0.212052489
+   ],
+   "rho": 0.62,
+   "azimuth_deg": 160.0,
+   "half_extent": [
+    0.0176,
+    0.0176
+   ],
+   "window_px": 144,
+   "field_point": [
+    -0.582609425,
+    0.212052489
+   ],
+   "measures": [
+    "psf",
+    "centroid",
+    "edge_mtf_all_orientations"
+   ]
+  },
+  {
+   "roi_id": "roi_11",
+   "kind": "disc",
+   "element_ids": [
+    11
+   ],
+   "lattice_refs": [],
+   "center": [
+    -0.582609425,
+    -0.212052489
+   ],
+   "rho": 0.62,
+   "azimuth_deg": -160.0,
+   "half_extent": [
+    0.0176,
+    0.0176
+   ],
+   "window_px": 144,
+   "field_point": [
+    -0.582609425,
+    -0.212052489
+   ],
+   "measures": [
+    "psf",
+    "centroid",
+    "edge_mtf_all_orientations"
+   ]
+  },
+  {
+   "roi_id": "roi_12",
+   "kind": "ring",
+   "element_ids": [
+    12
+   ],
+   "lattice_refs": [],
+   "center": [
+    0.582609425,
+    -0.212052489
+   ],
+   "rho": 0.62,
+   "azimuth_deg": -20.0,
+   "half_extent": [
+    0.0176,
+    0.0176
+   ],
+   "window_px": 144,
+   "field_point": [
+    0.582609425,
+    -0.212052489
+   ],
+   "measures": [
+    "psf",
+    "centroid",
+    "edge_mtf_all_orientations"
+   ]
+  },
+  {
+   "roi_id": "roi_13",
+   "kind": "disc",
+   "element_ids": [
+    13
+   ],
+   "lattice_refs": [],
+   "center": [
+    0.736403883,
+    0.312584903
+   ],
+   "rho": 0.8,
+   "azimuth_deg": 23.0,
+   "half_extent": [
+    0.0176,
+    0.0176
+   ],
+   "window_px": 144,
+   "field_point": [
+    0.736403883,
+    0.312584903
+   ],
+   "measures": [
+    "psf",
+    "centroid",
+    "edge_mtf_all_orientations"
+   ]
+  },
+  {
+   "roi_id": "roi_14",
+   "kind": "ring",
+   "element_ids": [
+    14
+   ],
+   "lattice_refs": [],
+   "center": [
+    -0.736403883,
+    0.312584903
+   ],
+   "rho": 0.8,
+   "azimuth_deg": 157.0,
+   "half_extent": [
+    0.0176,
+    0.0176
+   ],
+   "window_px": 144,
+   "field_point": [
+    -0.736403883,
+    0.312584903
+   ],
+   "measures": [
+    "psf",
+    "centroid",
+    "edge_mtf_all_orientations"
+   ]
+  },
+  {
+   "roi_id": "roi_15",
+   "kind": "disc",
+   "element_ids": [
+    15
+   ],
+   "lattice_refs": [],
+   "center": [
+    -0.736403883,
+    -0.312584903
+   ],
+   "rho": 0.8,
+   "azimuth_deg": -157.0,
+   "half_extent": [
+    0.0176,
+    0.0176
+   ],
+   "window_px": 144,
+   "field_point": [
+    -0.736403883,
+    -0.312584903
+   ],
+   "measures": [
+    "psf",
+    "centroid",
+    "edge_mtf_all_orientations"
+   ]
+  },
+  {
+   "roi_id": "roi_16",
+   "kind": "ring",
+   "element_ids": [
+    16
+   ],
+   "lattice_refs": [],
+   "center": [
+    0.736403883,
+    -0.312584903
+   ],
+   "rho": 0.8,
+   "azimuth_deg": -23.0,
+   "half_extent": [
+    0.0176,
+    0.0176
+   ],
+   "window_px": 144,
+   "field_point": [
+    0.736403883,
+    -0.312584903
+   ],
+   "measures": [
+    "psf",
+    "centroid",
+    "edge_mtf_all_orientations"
+   ]
+  },
+  {
+   "roi_id": "roi_17",
+   "kind": "disc",
+   "element_ids": [
+    17
+   ],
+   "lattice_refs": [],
+   "center": [
+    0.748,
+    0.561
+   ],
+   "rho": 0.935,
+   "azimuth_deg": 36.869897646,
+   "half_extent": [
+    0.0176,
+    0.0176
+   ],
+   "window_px": 144,
+   "field_point": [
+    0.748,
+    0.561
+   ],
+   "measures": [
+    "psf",
+    "centroid",
+    "edge_mtf_all_orientations"
+   ]
+  },
+  {
+   "roi_id": "roi_18",
+   "kind": "ring",
+   "element_ids": [
+    18
+   ],
+   "lattice_refs": [],
+   "center": [
+    -0.748,
+    0.561
+   ],
+   "rho": 0.935,
+   "azimuth_deg": 143.130102354,
+   "half_extent": [
+    0.0176,
+    0.0176
+   ],
+   "window_px": 144,
+   "field_point": [
+    -0.748,
+    0.561
+   ],
+   "measures": [
+    "psf",
+    "centroid",
+    "edge_mtf_all_orientations"
+   ]
+  },
+  {
+   "roi_id": "roi_19",
+   "kind": "disc",
+   "element_ids": [
+    19
+   ],
+   "lattice_refs": [],
+   "center": [
+    -0.748,
+    -0.561
+   ],
+   "rho": 0.935,
+   "azimuth_deg": -143.130102354,
+   "half_extent": [
+    0.0176,
+    0.0176
+   ],
+   "window_px": 144,
+   "field_point": [
+    -0.748,
+    -0.561
+   ],
+   "measures": [
+    "psf",
+    "centroid",
+    "edge_mtf_all_orientations"
+   ]
+  },
+  {
+   "roi_id": "roi_20",
+   "kind": "ring",
+   "element_ids": [
+    20
+   ],
+   "lattice_refs": [],
+   "center": [
+    0.748,
+    -0.561
+   ],
+   "rho": 0.935,
+   "azimuth_deg": -36.869897646,
+   "half_extent": [
+    0.0176,
+    0.0176
+   ],
+   "window_px": 144,
+   "field_point": [
+    0.748,
+    -0.561
+   ],
+   "measures": [
+    "psf",
+    "centroid",
+    "edge_mtf_all_orientations"
+   ]
+  },
+  {
+   "roi_id": "roi_21",
+   "kind": "disc",
+   "element_ids": [
+    21
+   ],
+   "lattice_refs": [],
+   "center": [
+    0.72,
+    0.27
+   ],
+   "rho": 0.768960337,
+   "azimuth_deg": 20.55604522,
+   "half_extent": [
+    0.0176,
+    0.0176
+   ],
+   "window_px": 144,
+   "field_point": [
+    0.72,
+    0.27
+   ],
+   "measures": [
+    "psf",
+    "centroid",
+    "edge_mtf_all_orientations"
+   ]
+  },
+  {
+   "roi_id": "roi_22",
+   "kind": "ring",
+   "element_ids": [
+    22
+   ],
+   "lattice_refs": [],
+   "center": [
+    -0.72,
+    -0.27
+   ],
+   "rho": 0.768960337,
+   "azimuth_deg": -159.44395478,
+   "half_extent": [
+    0.0176,
+    0.0176
+   ],
+   "window_px": 144,
+   "field_point": [
+    -0.72,
+    -0.27
+   ],
+   "measures": [
+    "psf",
+    "centroid",
+    "edge_mtf_all_orientations"
+   ]
+  },
+  {
+   "roi_id": "roi_23",
+   "kind": "disc",
+   "element_ids": [
+    23
+   ],
+   "lattice_refs": [],
+   "center": [
+    0.3,
+    -0.54
+   ],
+   "rho": 0.617737808,
+   "azimuth_deg": -60.945395901,
+   "half_extent": [
+    0.0176,
+    0.0176
+   ],
+   "window_px": 144,
+   "field_point": [
+    0.3,
+    -0.54
+   ],
+   "measures": [
+    "psf",
+    "centroid",
+    "edge_mtf_all_orientations"
+   ]
+  },
+  {
+   "roi_id": "roi_24",
+   "kind": "ring",
+   "element_ids": [
+    24
+   ],
+   "lattice_refs": [],
+   "center": [
+    -0.3,
+    0.54
+   ],
+   "rho": 0.617737808,
+   "azimuth_deg": 119.054604099,
+   "half_extent": [
+    0.0176,
+    0.0176
+   ],
+   "window_px": 144,
+   "field_point": [
+    -0.3,
+    0.54
+   ],
+   "measures": [
+    "psf",
+    "centroid",
+    "edge_mtf_all_orientations"
+   ]
+  }
+ ],
+ "summary": {
+  "n_elements": 25,
+  "n_lattices": 0,
+  "n_rois": 25,
+  "by_type": {
+   "ring": 13,
+   "disc": 12
+  },
+  "roi_rho_min": 0.0,
+  "roi_rho_max": 0.935,
+  "roi_window_px": [
+   144
+  ]
+ },
+ "generator": {
+  "module": "lensrestore.engine.data.chart_zoo",
+  "version": 1,
+  "source": "configs/charts/zoo.yaml"
+ }
+}
