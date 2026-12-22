@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "planboard": {
+      "command": "python",
+      "args": ["-X", "utf8", "-m", "planboard", "mcp", "--caller", "코딩 에이전트"],
+      "env": {"PYTHONUTF8": "1", "PYTHONDONTWRITEBYTECODE": "1"}
+    }
+  }
+}

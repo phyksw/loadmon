@@ -1,5 +1,7 @@
 # AX 3대 과제 리소스 플랜 (2027)
 
+> **2026-12-23 추가 — `planboard/` · `_plan/tracks3/prep/`**: 세 갈래(가상설계·가상검정·MBSE)를 시작하는 데 갖출 것·이을 곳·날짜·작업·정할 것을 한 장에 모은 준비 현황판(`reports/AX_3갈래_준비현황판.html`, 고치는 원본은 `_plan/tracks3/prep/준비_자료.json` 하나)과, 그 자료를 화면에서 고치고·잇고·끊는 계획 작업판입니다. 작업판은 바뀐 기록을 코딩 에이전트와 주고받고(MCP), 설계 카드 아카이브와 세 축에 줄 세운 3D 연결 그림을 함께 둡니다. 담당은 역할로만 적었고 이름·소속 칸은 비워 두었습니다. 작업판이 쓰면서 남기는 기록(`planboard/data/`)과 요청서 초안은 올리지 않았습니다. → [planboard/README.md](planboard/README.md) · [_plan/tracks3/prep/README.md](_plan/tracks3/prep/README.md) · [Ansys 공식 GitHub 조사](_plan/tracks3/notes/R8_Ansys_공식_GitHub_조사.md)
+
 > **2026-10-25 추가 — `step-plan/`**: 세 과제를 2030년까지 단계로 쌓은 단계 계획 (덱 31장 PDF·HTML, 과제별 Markdown, 데이터). 연도별 리소스 플랜('28 반기 → '29·'30)의 바탕입니다. → [step-plan/README.md](step-plan/README.md)
 
 기준일 2026-10-22. AL-1, VV-1, VV-3 를 **새 인원 3명**으로 2027년에 어디까지 할 수 있는지 정리한 계획입니다.
