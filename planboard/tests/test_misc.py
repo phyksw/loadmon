@@ -22,6 +22,13 @@ BROKEN = '{\n  "문서": {"제목": "깨진 자료",\n}\n'.encode("utf-8")
 
 
 class PathsAndCli(PlanCase):
+    def test_a_port_that_cannot_be_is_said_in_one_line(self):
+        for word in ("99999", "-5", "0", "abc"):
+            with self.subTest(word), self.assertRaises(SystemExit) as stopped, contextlib.redirect_stderr(io.StringIO()) as err:
+                cli.main(["serve", "--port", word, "--no-open"])
+            self.assertEqual(stopped.exception.code, 2)
+            self.assertIn("--port", err.getvalue())
+
     def cli(self, *argv):
         """명령줄 한 번 → (끝난 값, 화면에 낸 글, 오류로 낸 글)"""
         out, err = io.StringIO(), io.StringIO()
@@ -60,6 +67,8 @@ class PathsAndCli(PlanCase):
         self.assertEqual(code, 0)
         self.assertIn(str(self.plan), out)
         self.assertIn("명령줄에서 볼 기준", out)
+        self.assertIn("## 바뀐 것 (", out)                                             # 언제까지 봤는지 적어 두지 않는 쪽에는 '지난번'이라 하지 않는다
+        self.assertNotIn("지난번", out)
 
 
 class Texts(PlanCase):
@@ -84,6 +93,14 @@ class Texts(PlanCase):
         self.assertEqual(days, sorted(days))
         self.assert_untouched()
 
+    def test_many_missed_days_do_not_push_out_the_coming_ones(self):
+        self.store.apply([{"일": "더함", "종류": "이번 2주", "칸": {"할 일": f"지난 일 {n}", "언제": f"2026-12-{n:02d}", "누가": self.person()}} for n in range(1, 16)], "시험")
+        days = [r["남은 날"] for r in brief.overview(self.store, suggest.Box(self.store), monitor.Notes(self.store))["다가오는 날"]]
+        self.assertEqual(len([d for d in days if d < 0]), 4)                          # 지난 것은 가까운 넷만
+        self.assertEqual(days[:4], sorted(days[:4]))
+        self.assertGreaterEqual(min(days[:4]), -10)
+        self.assertTrue(any(d >= 0 for d in days))
+
     def test_change_is_described_in_one_line(self):
         no = self.some("마일스톤")
         name = model.index(self.store.data())[no][1]["이름"]
@@ -104,6 +121,11 @@ class NotesAndVoice(PlanCase):
         self.assertEqual((done["상태"], done["어떻게"], done["푼 이"]), ("풀림", "제안으로 바꿈", "코딩 에이전트"))
         self.assertEqual([n["번호"] for n in notes.list()], ["풀것-2"])
         self.assertEqual([n["번호"] for n in notes.list(closed=True)], ["풀것-2", "풀것-1"])
+        again = notes.reopen("풀것-1")                                                 # 잘못 닫았으면 다시 연다
+        self.assertEqual((again["상태"], "어떻게" in again, "푼 이" in again), ("열림", False, False))
+        self.assertEqual([n["번호"] for n in notes.list()], ["풀것-2", "풀것-1"])
+        with self.assertRaisesRegex(Wrong, "풀 것 '풀것-9'가 없다"):
+            notes.reopen("풀것-9")
         with self.assertRaisesRegex(Wrong, "글이 비었다"):
             notes.add("   ")
         with self.assertRaisesRegex(Wrong, "풀 것 '풀것-9'가 없다"):

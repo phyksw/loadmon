@@ -172,7 +172,8 @@ class Tools(McpCase):
         cases = (("꼭 있어야 하는 인자가 없음", "plan_item", {}, "인자 오류: 꼭 있어야 하는 인자가 없다: id"),
                  ("꼭 있어야 하는 인자가 빈 글", "plan_find", {"q": ""}, "인자 오류: 꼭 있어야 하는 인자가 없다: q"),
                  ("틀에 없는 인자 이름", "plan_overview", {"verbose": True}, "인자 오류: 모르는 인자: verbose"),
-                 ("인자의 모양이 틀림", "plan_impact", {"ids": 5}, "인자 오류: TypeError"))
+                 ("인자의 모양이 틀림", "plan_item", {"id": ["a"]}, "인자 오류: TypeError"),
+                 ("없는 번호의 영향", "plan_impact", {"ids": 5}, "번호가 자료에 없다: 5"))
         for name, tool, args, start in cases:
             with self.subTest(name):
                 got, failed = self.tool(tool, args)

@@ -3,13 +3,20 @@
 고치기와 바뀐 기록, 틀린 파일 위에는 쓰지 않기, 화면 파일, 없는 주소.
 
 누르지 않는 곳: /api/rebuild(현황판·요청서 만들기)와 /api/voice(받아쓰기 모델을 켠다)."""
+import contextlib
+import io
 import json
+import socket
+import threading
+import time
 import unittest
 import urllib.parse
+from unittest import mock
 
 from planboard import model, paths, server
+from planboard.model import Wrong
 
-from .support import HttpCase, inside
+from .support import HttpCase, PlanCase, inside
 
 KEYS = {"자료", "틀", "상수", "한눈", "제안", "풀 것", "깃발", "문제", "순번", "받아쓰기", "설정", "연결", "연습", "자료 파일"}
 BROKEN = '{\n  "문서": {"제목": "깨진 자료",\n}\n'.encode("utf-8")
@@ -21,6 +28,9 @@ class Reading(HttpCase):
         code, heads, raw = self.send("/api/state")
         self.assertEqual((code, heads["Content-Type"]), (200, "application/json; charset=utf-8"))
         self.assertIsNone(heads.get("Access-Control-Allow-Origin"))                   # 다른 곳에서 부르도록 허락하지 않는다
+        self.assertEqual((heads["X-Frame-Options"], heads["Content-Security-Policy"]), ("DENY", "frame-ancestors 'none'"))      # 다른 페이지 안에 끼워 넣지 못한다
+        self.assertEqual(self.get("/api/pulse")[1]["열쇠"], [state_seq := self.store.last_seq(), len(self.ctx.box.all()), 0, "", "2026-12-22"])
+        self.assertEqual(state_seq, json.loads(raw.decode("utf-8"))["순번"])
         state = json.loads(raw.decode("utf-8"))
         self.assertEqual(KEYS - set(state), set())
         self.assertEqual((state["자료 파일"], state["연습"], state["문제"]), (str(self.plan), False, ""))
@@ -243,6 +253,140 @@ class RefusingWithBody(HttpCase):
         self.assertEqual(self.refused("/api/apply", raw=b"{}", headers={"Content-Length": "-5"}), 413)
         self.assert_untouched()
         self.assertEqual(self.post("/api/apply", {"일": [{"일": "고침", "번호": self.op["번호"], "칸": {"기준": "보통 크기"}}]})[0], 200)
+
+
+class Lists(HttpCase):
+    def test_closed_ones_are_listed_and_can_be_opened_again(self):
+        no = self.post("/api/note/add", {"글": "못 읽은 말", "어디서": "글"})[1]["번호"]
+        self.assertEqual(self.post("/api/note/done", {"번호": no, "어떻게": "화면에서 닫음"})[1]["상태"], "풀림")
+        self.assertEqual([n["번호"] for n in self.get("/api/suggestions")[1]["풀 것"]], [])
+        self.assertEqual([(n["번호"], n["상태"]) for n in self.get("/api/suggestions?closed=1")[1]["풀 것"]], [(no, "풀림")])
+        self.assertEqual(self.post("/api/note/reopen", {"번호": no})[1]["상태"], "열림")
+        self.assertEqual([n["번호"] for n in self.get("/api/state")[1]["풀 것"]], [no])
+
+    def test_changes_say_how_many_there_are_in_all(self):
+        mile = self.some("마일스톤")
+        for word in ("하나", "둘", "셋"):
+            self.store.apply([{"일": "고침", "번호": mile, "칸": {"기준": word}}], "시험")
+        got = self.get("/api/changes?limit=2")[1]
+        self.assertEqual((len(got["묶음"]), got["모두"]), (2, len(self.store.changes())))
+
+
+class OpenedTwice(HttpCase):
+    """더블클릭을 두 번 해도 작업판은 하나다(2026-12-23 에 고친 것: 윈도우에서는 두 프로그램이 같은 포트를 함께 잡을 수 있었다)."""
+
+    def test_the_same_port_is_not_shared(self):
+        with self.assertRaises(OSError):
+            server.make(self.ctx.port, self.store)
+
+    def test_the_running_board_is_recognised_by_its_plan(self):
+        self.assertEqual(self.get("/api/who"), (200, {"자료 파일": str(self.plan), "프로그램 판": server.CODE}))
+        self.assertEqual(server.knock(self.ctx.port, self.store.plan), (True, server.CODE))
+        self.assertEqual(server.knock(self.ctx.port, self.tmp / "다른_자료.json"), (True, None))
+
+    def test_serving_again_only_opens_the_browser(self):
+        with mock.patch("webbrowser.open") as opened, contextlib.redirect_stdout(io.StringIO()) as said:
+            self.assertEqual(server.serve(self.ctx.port), 0)
+        opened.assert_called_once_with(f"http://127.0.0.1:{self.ctx.port}/")
+        self.assertIn("이미 켜져 있다", said.getvalue())
+        self.assertNotIn("고치기 전", said.getvalue())
+
+    def test_an_older_board_still_running_is_said(self):
+        with mock.patch.object(server, "CODE", "새것"), mock.patch("webbrowser.open"), contextlib.redirect_stdout(io.StringIO()) as said:
+            with mock.patch.object(self.ctx, "whoami", side_effect=Wrong("그런 주소가 없다")), mock.patch.object(self.ctx, "state", return_value={"자료 파일": str(self.store.plan)}):      # 판을 적지 않던 때의 것
+                self.assertEqual(server.serve(self.ctx.port), server.OLDER)      # 0 이 아니라서 실행 파일이 창을 닫지 않고 이 알림을 보여 준다
+        self.assertIn("켜져 있는 것은 고치기 전의 작업판이다", said.getvalue())
+
+
+class Ports(PlanCase):
+    """다른 프로그램이 그 포트를 쓰고 있을 때(2026-12-23 에 고친 것)"""
+
+    def other(self, answer=None, host="127.0.0.1"):
+        """남의 프로그램 흉내. answer=None 이면 받기만 하고 답하지 않는다 → 포트"""
+        ear = socket.socket()
+        ear.bind((host, 0))
+        ear.listen(8)
+        self.addCleanup(ear.close)
+
+        def talk(con):
+            with con, contextlib.suppress(OSError):
+                if answer is None:
+                    con.recv(65536)
+                    time.sleep(5)
+                    return
+                con.recv(65536)
+                for piece in answer():
+                    con.sendall(piece)
+
+        def loop():
+            with contextlib.suppress(OSError):
+                while True:
+                    threading.Thread(target=talk, args=(ear.accept()[0],), daemon=True).start()
+        threading.Thread(target=loop, daemon=True).start()
+        return ear.getsockname()[1]
+
+    def open_board(self, port, **more):
+        """serve() 를 다른 줄기에서 켠다 → (한 말, 열린 포트, 끄는 법)"""
+        got, listen = [], server.listen
+
+        def catch(ctx, n):
+            httpd = listen(ctx, n)
+            got.append((httpd, ctx.port))
+            return httpd
+        said = io.StringIO()
+        with mock.patch.object(server, "listen", catch):
+            def run():
+                with contextlib.redirect_stdout(said), contextlib.suppress(OSError):
+                    server.serve(port, open_browser=False, **more)
+            t = threading.Thread(target=run, daemon=True)
+            t.start()
+            for _ in range(400):
+                if "끝내려면" in said.getvalue() or not t.is_alive():
+                    break
+                time.sleep(0.02)
+
+        def close():
+            for httpd, _port in got:
+                httpd.shutdown()
+            t.join(10)
+            self.assertFalse(t.is_alive())
+        return said, got[-1][1] if got else None, close
+
+    def test_a_program_that_never_answers_does_not_hold_us(self):
+        def endless():
+            yield b"HTTP/1.0 200 OK\r\n\r\n"
+            while True:
+                time.sleep(0.02)
+                yield b" " * 1000
+        for name, answer in (("답이 없는 것", None), ("끝없이 답하는 것", endless), ("바로 끊는 것", lambda: []), ("웹 화면", lambda: [b"HTTP/1.0 200 OK\r\n\r\n<html></html>"]), ("다른 묶음", lambda: [b"HTTP/1.0 200 OK\r\n\r\n[1]"])):
+            with self.subTest(name):
+                start = time.monotonic()
+                self.assertEqual(server.knock(self.other(answer), self.plan, wait=0.4), (True, None))
+                self.assertLess(time.monotonic() - start, 3)
+        free = socket.socket()
+        free.bind(("127.0.0.1", 0))
+        port = free.getsockname()[1]
+        free.close()
+        self.assertEqual(server.knock(port, self.plan, wait=0.4), (False, None))
+
+    def test_a_taken_port_moves_us_to_another_and_we_are_found_there_again(self):
+        busy = self.other(lambda: [b"HTTP/1.0 200 OK\r\n\r\n{}"], host="0.0.0.0")                 # 0.0.0.0 으로 연 것은 포트를 잡아 봐도 드러나지 않는다
+        said, port, close = self.open_board(busy)
+        try:
+            self.assertNotEqual(port, busy)
+            self.assertIn(f"http://127.0.0.1:{port}/", said.getvalue())
+            again, _none, _close = self.open_board(busy)
+            self.assertIn(f"이미 켜져 있다: http://127.0.0.1:{port}/", again.getvalue())                # 다른 포트로 열어 둔 것도 찾아간다
+            with self.assertRaisesRegex(Wrong, "다른 프로그램이 쓰고 있다"):
+                server.serve(busy, open_browser=False, fixed=True)
+        finally:
+            close()
+        self.assertFalse((self.data_dir / "켜진 곳.json").exists())
+
+    def test_a_folder_we_cannot_write_is_not_called_a_port_problem(self):
+        with mock.patch.object(server.st, "write_text", side_effect=OSError(13, "막힘")), self.assertRaises((Wrong, OSError)) as told:
+            server.serve(0, open_browser=False)
+        self.assertNotIn("포트", str(told.exception))
 
 
 if __name__ == "__main__":

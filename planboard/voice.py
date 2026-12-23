@@ -9,6 +9,7 @@ import time
 
 os.environ.setdefault("HF_HUB_OFFLINE", "1")          # 모델을 찾으러 인터넷에 나가지 않게
 SIZES = ("small", "medium", "large-v3", "base")
+WIN_H = "글 칸에서 Win+H(윈도우 받아쓰기)를 쓸 수 있지만, 소리가 마이크로소프트로 나가니 사내 기밀은 말하지 않는다"
 _models, _lock = {}, threading.Lock()
 
 
@@ -22,9 +23,9 @@ def cached(size):
 def status():
     """받아쓰기를 쓸 수 있나: {'됨', '까닭', '모델'(받아져 있는 크기들)}"""
     if importlib.util.find_spec("faster_whisper") is None:
-        return {"됨": False, "까닭": "이 PC에 받아쓰기 프로그램(faster-whisper)이 없다. 글 칸에서 Win+H(윈도우 받아쓰기)를 쓸 수 있다", "모델": []}
+        return {"됨": False, "까닭": "이 PC에 받아쓰기 프로그램(faster-whisper)이 없다. " + WIN_H, "모델": []}
     have = [s for s in SIZES if cached(s)]
-    return {"됨": bool(have), "까닭": "" if have else "받아 둔 받아쓰기 모델이 없다. 글 칸에서 Win+H(윈도우 받아쓰기)를 쓸 수 있다", "모델": have}
+    return {"됨": bool(have), "까닭": "" if have else "받아 둔 받아쓰기 모델이 없다. " + WIN_H, "모델": have}
 
 
 def transcribe(path, size="small", device="cpu", hint=""):

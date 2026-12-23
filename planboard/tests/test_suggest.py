@@ -3,7 +3,10 @@
 받아들이면 그 일이 되고 닫힌다, 넘김·다시 열기.
 
 '현황판을 다시 만들기' 제안을 받아들이는 길은 여기서 누르지 않는다(현황판·요청서를 만드는 일이라 store 시험에서 따로 본다)."""
+import os
+import threading
 import unittest
+from unittest import mock
 
 from planboard import model, suggest
 from planboard import store as st
@@ -57,6 +60,103 @@ class Rules(PlanCase):
         self.assertIn("제안 받아들임", rec["까닭"])
         self.assertNotIn(item["열쇠"], [i["열쇠"] for i in box.all()])
 
+    def about(self, no, rule=None):
+        """그 줄에 걸린 열린 제안들"""
+        return [i for i in suggest.Box(self.store).all() if i["대상"][:1] == [no] and rule in (None, i["규칙"])]
+
+    def late_gear(self, **more):
+        out = self.store.apply([{"일": "더함", "종류": "갖출 것", "칸": {"이름": "늦은 시험 장비", "묶음": "장비", "누구에게": self.person(), "필요한 날": "2026-12-01", **more}}], "시험")
+        return out["새 번호"][0]
+
+    def test_an_accepted_rule_suggestion_is_still_shown_among_the_closed(self):
+        no, item = self.overdue()
+        box = suggest.Box(self.store)
+        out = box.accept(item["열쇠"], "시험")
+        old = next(i for i in box.all(closed=True) if i["열쇠"] == item["열쇠"])
+        self.assertEqual([old[k] for k in ("규칙", "세기", "글", "대상", "상태", "할 일")], [item["규칙"], item["세기"], item["글"], [no], "받아들임", []])
+        self.store.undo(out["묶음"], "시험")
+        self.assertEqual([i["상태"] for i in box.all(closed=True) if i["열쇠"] == item["열쇠"]], ["열림"])      # 되돌리면 하나만, 다시 열린 채로
+
+    def test_the_same_suggestion_pressed_twice_at_once_is_done_once(self):
+        _no, item = self.overdue()
+        seq, got = self.store.last_seq(), []
+
+        def press():
+            try:
+                got.append(suggest.Box(st.Store(self.plan, self.data_dir)).accept(item["열쇠"], "시험")["묶음"])
+            except Wrong as e:
+                got.append(str(e))
+        two = [threading.Thread(target=press) for _ in range(2)]
+        for t in two:
+            t.start()
+        for t in two:
+            t.join(60)
+        self.assertEqual(len(self.records_after(seq)), 1, got)
+        self.assertEqual(len([g for g in got if g.startswith("b-")]), 1, got)
+
+    def test_undoing_an_accepted_suggestion_brings_it_back(self):
+        no, item = self.overdue()
+        out = suggest.Box(self.store).accept(item["열쇠"], "시험")
+        self.assertEqual(self.about(no), [])
+        self.store.undo(out["묶음"], "시험")
+        self.assertEqual([i["열쇠"] for i in self.about(no, "지난 날")], [item["열쇠"]])
+
+    def test_passed_deadline_comes_back_when_a_new_day_is_missed_too(self):
+        box, no = suggest.Box(self.store), self.late_gear()
+        [first] = self.about(no, "기한")
+        box.dismiss(first["열쇠"], "시험")
+        self.assertEqual(self.about(no, "기한"), [])
+        self.store.apply([{"일": "고침", "번호": no, "칸": {"필요한 날": "2026-12-15"}}], "시험")                # 날을 다시 잡았는데 그 날도 지났다
+        [second] = self.about(no, "기한")
+        self.assertNotEqual(second["열쇠"], first["열쇠"])
+
+    def test_late_row_that_was_already_asked_for_offers_the_next_step(self):
+        no = self.late_gear()
+        [item] = self.about(no, "기한")
+        self.assertEqual((item["할 일"][0]["칸"], item["할 일 이름"]), ({"상태": "진행 중"}, "요청했으면 '진행 중'으로"))
+        suggest.Box(self.store).accept(item["열쇠"], "시험")
+        [item] = self.about(no, "기한")                                                 # 요청했어도 기한은 지난 그대로다
+        self.assertEqual((item["할 일"][0]["칸"], item["할 일 이름"]), ({"상태": "준비됨"}, "받았으면 '준비됨'으로"))
+        suggest.Box(self.store).accept(item["열쇠"], "시험")
+        self.assertEqual(self.about(no, "기한"), [])
+
+    def test_passing_the_early_warning_does_not_hide_the_late_one(self):
+        gear = self.add_gear("작업이 기다리는 장비")
+        task = self.store.apply([{"일": "더함", "종류": "작업", "칸": {"이름": "막힐 시험 작업", "시작": "2026-12-27", "끝": "2027-02-10", "누가": self.person()}},
+                                 {"일": "이음", "앞": gear, "뒤": "@1"}], "시험")["새 번호"][0]
+        said = {}
+        for day in ("2026-12-22", "2026-12-27", "2026-12-28"):
+            with mock.patch.dict(os.environ, {"PLANBOARD_TODAY": day}):
+                [item] = self.about(task, "막힘")
+                said[day] = (item["세기"], item["글"].split(" — ")[1].split(" 기다리는 것")[0])
+                suggest.Box(self.store).dismiss(item["열쇠"], "시험")
+                if day != "2026-12-27":
+                    self.assertEqual(self.about(task, "막힘"), [])
+                    suggest.Box(self.store).reopen(item["열쇠"], "시험") if day == "2026-12-28" else None
+                else:
+                    suggest.Box(self.store).reopen(item["열쇠"], "시험")
+        self.assertEqual(said, {"2026-12-22": (2, "시작까지 5일 남았는데"), "2026-12-27": (3, "시작(2026-12-27)이 오늘인데"), "2026-12-28": (3, "시작(2026-12-27)이 지났는데")})
+
+    def test_connection_past_its_day_is_mentioned_even_when_nothing_is_missing(self):
+        boxes = [row["번호"] for row in model.rows(self.store.data(), "칸")]
+        if len(boxes) < 2:
+            self.skipTest("이을 것의 칸이 2개보다 적다")
+        no = self.store.apply([{"일": "더함", "종류": "이을 곳", "칸": {"이름": "날이 지난 시험 선", "앞": boxes[0], "뒤": boxes[1], "상태": "시작 전", "목표일": "2026-12-20", "누가": self.person()}}], "시험")["새 번호"][0]
+        [item] = self.about(no, "지난 날")
+        self.assertIn("2일 지났다(지금 '시작 전')", item["글"])
+        suggest.Box(self.store).accept(item["열쇠"], "시험")
+        self.assertEqual((model.index(self.store.data())[no][1]["상태"], self.about(no, "지난 날")), ("이어짐", []))
+
+    def test_no_button_pulls_a_day_into_the_past(self):
+        gear = self.late_gear(**{"필요한 날": "2027-03-01"})
+        for day, buttons in (("2026-12-22", 1), ("2027-01-15", 0)):
+            with self.subTest(day):
+                task = self.store.apply([{"일": "더함", "종류": "작업", "칸": {"이름": f"먼저 끝나는 작업 {day}", "시작": "2026-12-22", "끝": "2027-01-10", "누가": self.person()}},
+                                         {"일": "이음", "앞": gear, "뒤": "@1"}], "시험")["새 번호"][0]
+                with mock.patch.dict(os.environ, {"PLANBOARD_TODAY": day}):
+                    [item] = [i for i in self.about(gear, "날짜가 어긋남") if i["대상"] == [gear, task]]
+                self.assertEqual((len(item["할 일"]), bool(item["할 일 이름"])), (buttons, bool(buttons)))
+
 
 class AgentSuggestions(PlanCase):
     def setUp(self):
@@ -108,6 +208,10 @@ class AgentSuggestions(PlanCase):
         self.assertEqual([(i["열쇠"], i["상태"], i["묶음"]) for i in self.sent(closed=True)], [(key, "받아들임", out["묶음"])])
         with self.assertRaisesRegex(Wrong, "이미 '받아들임'"):
             self.box.accept(key, "받아들이는 이")
+        back = self.store.undo(out["묶음"], "되돌리는 이")                               # 되돌리면 제안도 다시 열린다
+        self.assertEqual([(i["열쇠"], i["상태"]) for i in self.sent()], [(key, "열림")])
+        self.store.undo(back["묶음"], "되돌리는 이")                                     # 그 되돌림을 되돌리면 받아들인 것이 살아난다
+        self.assertEqual(self.sent(), [])
 
     def test_dismiss_hides_and_reopen_brings_back(self):
         mine = self.box.add("기준을 이렇게 적자", [self.mile], [self.op], "시험 에이전트")["번호"]

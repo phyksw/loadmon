@@ -7,6 +7,11 @@ DATE_KEYS = {"갖출 것": ("필요한 날", "마지막 날"), "이을 곳": ("�
              "정할 것": ("언제까지",), "이번 2주": ("언제",), "더한 것": ("날짜",)}
 
 
+def waits(e):
+    """기다리는 연결인가. 자유 이음은 뜻이 '기다림'일 때만 그렇다(관련·참고·메모는 기다림이 아니다)."""
+    return e["어디"] != "이음" or e.get("뜻") == "기다림"
+
+
 def brief(no, idx):
     kind, row = idx[no]
     out = {"번호": no, "종류": kind, "이름": model.name_of(kind, row) or no}
@@ -72,9 +77,9 @@ def impact(data, ids):
 
 
 def cycles(data):
-    """돌고 도는 연결(있으면 번호 목록들). 깊이 우선으로 한 번씩만 찾는다."""
+    """돌고 도는 기다림(있으면 번호 목록들). 깊이 우선으로 한 번씩만 찾는다."""
     step = {}
-    for e in model.edges(data):
+    for e in filter(waits, model.edges(data)):
         step.setdefault(e["앞"], []).append(e["뒤"])
     state, found = {}, []
 

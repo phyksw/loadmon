@@ -110,6 +110,19 @@ class Notes:
             st.write_text(self.path, json.dumps(box, ensure_ascii=False, indent=1))
         return note
 
+    def reopen(self, key):
+        """닫은 것을 다시 연다(어떻게 닫았는지 적은 것은 지운다)."""
+        with self.store.locked():
+            box = self._read()
+            note = next((n for n in box["줄"] if n["번호"] == key), None)
+            if note is None:
+                raise Wrong(f"풀 것 '{key}'가 없다")
+            for k in ("어떻게", "푼 이", "푼 때"):
+                note.pop(k, None)
+            note["상태"] = "열림"
+            st.write_text(self.path, json.dumps(box, ensure_ascii=False, indent=1))
+        return note
+
 
 def take_note(text, sender, store, box, notes, via="A2A"):
     """밖에서 들어온 말을 읽어 제안과 풀 것으로 나눠 넣는다 → {'제안': [번호], '풀 것': [번호], '못 넣은 것': [...]}"""

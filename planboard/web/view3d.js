@@ -7,6 +7,7 @@
      dims    {기준 이름: [값의 차례] | null}  세 축에 올릴 수 있는 기준. null 이면 가나다·숫자 차례
      groups  [[묶음 이름, 모양]]       걸러 보는 단추이자 모양 범례
      fills   [채운 것, 반쯤 채운 것, 빈 것]의 뜻 · arrow = 화살표와 점선의 뜻(범례에 적는 글)
+     onSelect(id | null, near)   누른 줄과, 누른 자리에 겹쳐 있는 줄들(가까운 것부터)
      st      v3state() 가 만든, 다시 그려도 남는 상태(축 · 돌린 각 · 확대 · 숨긴 묶음)
 
    줄 세우기: 줄마다 세 기준의 값이 격자의 한 칸을 정한다. 비스듬히 볼 때는 3D 칸 안에서,
@@ -39,7 +40,7 @@ function lattice3d(o) {
   const st = o.st, names = Object.keys(o.dims);
   st.ax = st.ax.map((d, i) => names.includes(d) ? d : names[i % names.length]);
   const W = v3clamp(window.innerWidth - 40, 340, 1240), H = v3clamp(Math.round(W * 0.62), 420, 720);
-  const nodes = o.nodes.filter(n => !st.hide.has(n.group)), byId = Object.fromEntries(nodes.map(n => [n.id, n]));
+  const nodes = o.nodes.filter(n => !st.hide.has(n.group)), byId = table(nodes.map(n => [n.id, n])), small = W < 620;      // small = 휴대폰: 눈금 이름을 줄이고 그림을 넓게 쓴다
   const edges = o.edges.filter(e => byId[e.a] && byId[e.b]);
   const sel = o.sel && byId[o.sel] ? o.sel : null;
 
@@ -90,7 +91,7 @@ function lattice3d(o) {
       const f = cast([c & 1 ? hi[0] : lo[0], c & 2 ? hi[1] : lo[1], c & 4 ? hi[2] : lo[2]]);
       x0 = Math.min(x0, f[0]); x1 = Math.max(x1, f[0]); y0 = Math.min(y0, f[1]); y1 = Math.max(y1, f[1]);
     }
-    scale = Math.min((W - 230) / Math.max(0.05, x1 - x0), (H - 136) / Math.max(0.05, y1 - y0));
+    scale = Math.min((W - Math.min(230, W * 0.34)) / Math.max(0.05, x1 - x0), (H - 136) / Math.max(0.05, y1 - y0));
     mid = [(x0 + x1) / 2, (y0 + y1) / 2];
   };
   const proj = p => { const f = cast(p), s = scale * st.zoom; return [W / 2 + st.pan[0] + (f[0] - mid[0]) * s, H / 2 - 14 + st.pan[1] - (f[1] - mid[1]) * s, f[2], f[3] * s]; };
@@ -114,8 +115,8 @@ function lattice3d(o) {
     const t = 3 - w - d;
     for (let i = 0; i <= cats[t].length; i++) grid.push({w, d, t, i, el: gGrid.appendChild(h('line', {class: 'grid' + (i === 0 || i === cats[t].length ? ' rim' : '')}))});
   }
-  const ticks = cats.map(list => list.map(c => gTick.appendChild(h('text', {class: 'tick'}, h('title', {}, String(c)), v3cut(String(c), 16)))));
-  const tickWide = cats.map(list => Math.max(0, ...list.map(c => v3wide(v3cut(String(c), 16)))));
+  const ticks = cats.map(list => list.map(c => gTick.appendChild(h('text', {class: 'tick'}, h('title', {}, String(c)), v3cut(String(c), small ? 8 : 16)))));
+  const tickWide = cats.map(list => Math.max(0, ...list.map(c => v3wide(v3cut(String(c), small ? 8 : 16)))));
   const heads = st.ax.map((dim, a) => gTick.appendChild(h('text', {class: 'axis'}, `${V3_AXIS[a]} · ${dim}`)));
   const edgeEls = edges.map(e => gEdge.appendChild(h('line', {class: 'e' + (e.free ? ' free' : '')})));
   const near = new Set();
@@ -127,7 +128,7 @@ function lattice3d(o) {
     n.lab = gLab.appendChild(h('text', {class: 'lab'}, v3cut(n.title, 22)));
     n.labW = v3wide(v3cut(n.title, 22)) * 1.05 + 4;
   }
-  const tip = h('div', {class: 'tip', 'aria-hidden': 'true'});
+  const tip = h('div', {class: 'tip', 'aria-hidden': 'true'}), hid = h('span', {class: 'small muted'});
   const viewBtns = [];
   let hover = null, raf = 0, stacked = '';
   const put = (el, attrs) => { for (const k in attrs) el.setAttribute(k, typeof attrs[k] === 'number' ? attrs[k].toFixed(1) : attrs[k]); };
@@ -175,6 +176,8 @@ function lattice3d(o) {
       else if (Math.abs(e1[1] - e0[1]) <= 2 * Math.abs(e1[0] - e0[0])) { const s = at(0), far = anchor === 'middle' ? 36 : 48; put(heads[a], {x: s[0] + u[0] * far, y: s[1] + u[1] * far + 4 + down, 'text-anchor': anchor}); }
       else { const top = e0[1] <= e1[1] ? e0 : e1, other = top === e0 ? e1 : e0, k = 14 / long;
         put(heads[a], {x: top[0] + u[0] * 12 + (top[0] - other[0]) * k, y: top[1] + u[1] * 12 + (top[1] - other[1]) * k - 2, 'text-anchor': anchor}); }
+      const wide = v3wide(heads[a].textContent) * 1.12 + 6, x = Number(heads[a].getAttribute('x')), [left, right] = anchor === 'end' ? [wide, 0] : anchor === 'start' ? [0, wide] : [wide / 2, wide / 2];
+      put(heads[a], {x: v3clamp(x, left + 4, Math.max(left + 4, W - right - 4))});            // 좁은 화면에서도 축 이름이 잘리지 않게
     }
     let zmin = 1e9, zmax = -1e9;
     const ref = scale * st.zoom, size = v3clamp(Math.min(...nodes.map(n => n.room), 1) * ref * 0.42, 3.4, 7.5);   // 가장 빽빽한 칸에 맞춘 한 가지 크기
@@ -190,10 +193,15 @@ function lattice3d(o) {
       n.el.setAttribute('opacity', (1 - 0.42 * persp * (zmax - n.s[2]) / Math.max(0.001, zmax - zmin)).toFixed(2));
       n.hit.setAttribute('transform', `scale(${Math.max(1.7, 7 / n.r).toFixed(2)})`);
     }
-    if (sig !== stacked) { stacked = sig; for (const n of order) gNode.append(n.el); }   // 먼 것부터 얹는다(차례가 바뀔 때만)
+    if (sig !== stacked) {                                        // 먼 것부터 얹는다(차례가 바뀔 때만). 옮겨 얹으면 초점이 풀리니 돌려놓는다(화살표 키로 계속 돌리게)
+      stacked = sig; const held = document.activeElement;
+      for (const n of order) gNode.append(n.el);
+      if (held && held !== document.activeElement && gNode.contains(held)) held.focus({preventScroll: true});
+    }
     // 이름 — 고른 줄 · 가리킨 줄 · 이웃 차례로, 서로와 모양을 가리지 않는 자리에 놓는다. 놓을 데가 없으면 숨긴다
     const named = n => st.names || n.id === sel || near.has(n.id) || n.id === hover, first = n => n.id === sel ? 0 : n.id === hover ? 1 : near.has(n.id) ? 2 : 3;
     const taken = fixed.concat(nodes.filter(named).map(n => [n.s[0] - n.r * 1.4, n.s[1] - n.r * 1.4, n.s[0] + n.r * 1.4, n.s[1] + n.r * 1.4, n.id]));
+    let out = 0;
     for (const n of [...nodes].sort((a, b) => first(a) - first(b) || a.s[1] - b.s[1])) {
       if (!named(n)) { n.lab.setAttribute('display', 'none'); continue; }
       const g = n.r * 1.5 + 3, tries = [[g, 4, 'start'], [-g, 4, 'end'], [g, -8, 'start'], [g, 16, 'start'], [-g, -8, 'end'], [-g, 16, 'end'], [0, -n.r * 1.5 - 5, 'middle'], [0, n.r * 1.5 + 14, 'middle']];
@@ -204,8 +212,9 @@ function lattice3d(o) {
         if (taken.every(b => b[4] === n.id || box[2] < b[0] || box[0] > b[2] || box[3] < b[1] || box[1] > b[3])) { spot = {x, y, anchor, box}; break; }
       }
       if (!spot && first(n) < 2) spot = {x: n.s[0] + g, y: n.s[1] + 4, anchor: 'start', box: [n.s[0] + g, n.s[1] - 7, n.s[0] + g + n.labW, n.s[1] + 7]};
-      if (spot) { taken.push(spot.box); put(n.lab, {x: spot.x, y: spot.y, 'text-anchor': spot.anchor, display: 'inline'}); } else n.lab.setAttribute('display', 'none');
+      if (spot) { taken.push(spot.box); put(n.lab, {x: spot.x, y: spot.y, 'text-anchor': spot.anchor, display: 'inline'}); } else { n.lab.setAttribute('display', 'none'); out++; }
     }
+    hid.textContent = out ? `자리가 없어 숨긴 이름 ${out}개 — 확대하거나 돌리면 나온다` : st.names ? '' : '이름은 고른 줄과 그 이웃만 보인다';
     viewBtns.forEach((b, i) => b.setAttribute('aria-pressed', Math.abs(Math.sin((st.yaw - V3_VIEWS[i][1]) / 2)) < 0.004 && Math.abs(st.pitch - V3_VIEWS[i][2]) < 0.008 ? 'true' : 'false'));
   };
   const soon = fn => { let ran = false; const run = () => { if (!ran) { ran = true; fn(); } }; requestAnimationFrame(run); setTimeout(run, 60); return 1; };   // 화면이 가려져 있어도 멈추지 않게
@@ -223,12 +232,25 @@ function lattice3d(o) {
     step();
   };
 
-  // ---- 손짓: 끌면 돈다 · Shift+끌기 = 옮기기 · Ctrl+휠 = 확대 · 누르면 고른다
-  let drag = null;
+  // ---- 손짓: 끌면 돈다 · Shift+끌기 = 옮기기 · Ctrl+휠 = 확대 · 두 손가락 = 확대·옮기기 · 누르면 고른다
+  let drag = null, pinch = null;
+  const fingers = new Map();
+  const apart = () => { const [a, b] = [...fingers.values()]; return {gap: Math.max(1, Math.hypot(a[0] - b[0], a[1] - b[1])), mid: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]}; };
+  const nearBy = e => {                                           // 누른 자리에 겹쳐 있는 줄들
+    const r = svg.getBoundingClientRect(), k = W / Math.max(1, r.width), x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k, wide = e.pointerType === 'touch' ? 13 : 5;
+    return nodes.map(n => [Math.hypot(n.s[0] - x, n.s[1] - y), n]).filter(([d, n]) => d <= Math.max(n.r * 1.35, wide)).sort((a, b) => a[0] - b[0]).map(([, n]) => n.id);
+  };
   const nodeOf = e => { const g = e.target && e.target.closest ? e.target.closest('.n3') : null; return g ? g.dataset.id : null; };
   const point = id => { if (id === hover) return; hover = id; tip.textContent = id && byId[id] ? `${byId[id].title} — ${byId[id].sub}` : ''; later(); };
-  svg.addEventListener('pointerdown', e => { if (e.button) return; drag = {x: e.clientX, y: e.clientY, id: nodeOf(e), moved: false, pan: e.shiftKey}; svg.setPointerCapture(e.pointerId); });
+  svg.addEventListener('pointerdown', e => { if (e.button) return; fingers.set(e.pointerId, [e.clientX, e.clientY]); if (fingers.size > 1) { drag = null; pinch = fingers.size === 2 ? apart() : null; svg.setPointerCapture(e.pointerId); return; } drag = {x: e.clientX, y: e.clientY, id: nodeOf(e), moved: false, pan: e.shiftKey}; svg.setPointerCapture(e.pointerId); });
   svg.addEventListener('pointermove', e => {
+    if (fingers.has(e.pointerId)) fingers.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pinch) {
+      const now = apart();
+      st.zoom = v3clamp(st.zoom * now.gap / pinch.gap, 0.5, 8); st.pan[0] += now.mid[0] - pinch.mid[0]; st.pan[1] += now.mid[1] - pinch.mid[1];
+      pinch = now;
+      return later();
+    }
     if (!drag) return;
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     if (!drag.moved && Math.hypot(dx, dy) < 4) return;
@@ -236,7 +258,13 @@ function lattice3d(o) {
     if (drag.pan) { st.pan[0] += dx; st.pan[1] += dy; } else { st.yaw += dx * 0.008; st.pitch = v3clamp(st.pitch + dy * 0.008, -Math.PI / 2, Math.PI / 2); }
     later();
   });
-  const drop = e => { const d = drag; drag = null; svg.classList.remove('drag'); if (d && !d.moved && e.type === 'pointerup') o.onSelect(d.id); };
+  const drop = e => {
+    const d = drag;
+    fingers.delete(e.pointerId); pinch = null; drag = null; svg.classList.remove('drag');
+    if (!d || d.moved || e.type !== 'pointerup') return;
+    const near = nearBy(e);
+    o.onSelect(d.id || near[0] || null, near);
+  };
   svg.addEventListener('pointerup', drop);
   svg.addEventListener('pointercancel', drop);
   svg.addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); st.zoom = v3clamp(st.zoom * (e.deltaY < 0 ? 1.12 : 0.89), 0.5, 8); later(); }, {passive: false});
@@ -258,7 +286,7 @@ function lattice3d(o) {
   V3_VIEWS.forEach(([t, yaw, pitch]) => viewBtns.push(h('button', {class: 'btn sm', onclick: () => turnTo(yaw, pitch)}, t)));
   const controls = h('div', {class: 'row', style: 'margin-bottom:6px'}, axis(0, V3_AXIS[0]), axis(1, V3_AXIS[1]), axis(2, V3_AXIS[2]), viewBtns,
     h('button', {class: 'btn sm', 'aria-label': '확대', onclick: zoom(1.25)}, '＋'), h('button', {class: 'btn sm', 'aria-label': '축소', onclick: zoom(0.8)}, '－'),
-    check('names', '이름 모두 보기'), check('lines', '연결선 모두 보기'));
+    check('names', '이름 모두 보기'), check('lines', '연결선 모두 보기'), hid);
   const filters = h('div', {class: 'row', style: 'margin-bottom:6px'}, o.groups.map(([g, shape]) => h('button', {class: 'chip', 'aria-pressed': st.hide.has(g) ? 'false' : 'true', title: '눌러서 보이기·숨기기',
     onclick: () => { if (st.hide.has(g)) st.hide.delete(g); else st.hide.add(g); o.redraw(); }}, v3symbol(shape, '함께', 'full', 13), g, h('span', {class: 'num'}, o.nodes.filter(n => n.group === g).length))));
   draw();
@@ -266,5 +294,5 @@ function lattice3d(o) {
   return h('div', {}, controls, filters, nodes.length ? h('div', {class: 'v3'}, svg, tip) : h('p', {class: 'muted'}, '보일 것이 없다. 위의 단추로 종류를 켠다.'),
     h('div', {class: 'row small muted', style: 'margin-top:6px'}, '색 = 갈래', ['가상설계', '가상검정', 'MBSE'].map(t => key('circle', t, 'full', t)), key('circle', '함께', 'full', '함께·여러 갈래'),
       '· 채움', key('circle', '함께', 'full', o.fills[0]), key('circle', '함께', 'half', o.fills[1]), key('circle', '함께', 'none', o.fills[2]), '· ' + o.arrow),
-    h('div', {class: 'small muted'}, '끌면 돈다 · Shift+끌기 = 옮기기 · Ctrl+휠이나 ＋/－ = 확대 · 줄을 누르면 고르고, 고른 줄을 한 번 더 누르면 열린다 · 화살표 키로도 돈다'));
+    h('div', {class: 'small muted'}, '끌면 돈다 · Shift+끌기 = 옮기기 · Ctrl+휠이나 ＋/－ = 확대(휴대폰은 두 손가락) · 줄을 누르면 고르고, 고른 줄을 한 번 더 누르면 열린다 · 겹친 줄은 그림 아래에 이름이 나온다 · 화살표 키로도 돈다'));
 }

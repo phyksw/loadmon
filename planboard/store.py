@@ -12,8 +12,10 @@ import datetime
 import hashlib
 import importlib.util
 import json
+import math
 import os
 import pathlib
+import re
 import secrets
 import threading
 import time
@@ -33,13 +35,12 @@ def prep():
     """준비 현황판 생성기(검사·경고·현황판·요청서). 그 폴더가 없으면 None"""
     global _prep
     if _prep is None:
-        path = paths.PREP / "build_prep.py"
+        path, mod = paths.PREP / "build_prep.py", False
         if path.exists():
             spec = importlib.util.spec_from_file_location("planboard_build_prep", path)
-            _prep = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(_prep)
-        else:
-            _prep = False
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+        _prep = mod                                  # 다 읽은 뒤에 넣는다 — 먼저 넣으면 그 사이에 온 요청이 반만 읽은 것을 쓴다
     return _prep or None
 
 
@@ -52,10 +53,20 @@ def stamp():
     return datetime.datetime.now().astimezone().isoformat(timespec="seconds")
 
 
+HALF = re.compile("[\ud800-\udfff]")
+
+
 def check(data):
     """준비 현황판의 검사 + 작업판이 더한 것의 검사. 틀리면 Wrong(고칠 곳을 모두 적은 글)"""
     if not isinstance(data, dict):
         raise Wrong("자료의 맨 위는 묶음({ })이어야 한다")
+    try:
+        json.dumps(data, allow_nan=False)            # NaN·Infinity 는 파이썬만 읽는다 — 화면과 기록이 깨지기 전에 막는다
+    except ValueError:
+        raise Wrong("수가 아닌 값(NaN · Infinity)이나 너무 큰 수가 있다. 숫자나 글로 고친다")
+    if HALF.search(json.dumps(data, ensure_ascii=False)):
+        raise Wrong("깨진 글자(반쪽만 남은 그림 글자)가 있다. 그 글자를 지운다")
+    model.shape_check(data)
     mod = prep()
     if mod:
         try:
@@ -76,14 +87,17 @@ class Lock:
         self.path, self.wait, self.stale = str(path), wait, stale
 
     def __enter__(self):
-        end = time.monotonic() + self.wait
+        end, denied = time.monotonic() + self.wait, None
         while True:
             try:
                 fd = os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
                 os.write(fd, str(os.getpid()).encode())
                 os.close(fd)
                 return self
-            except (FileExistsError, PermissionError):
+            except (FileExistsError, PermissionError) as e:
+                denied = (denied or time.monotonic()) if isinstance(e, PermissionError) else None
+                if denied and time.monotonic() - denied > 2 and not os.path.exists(self.path):      # 잠금 파일이 없는데도 내내 못 쓴다
+                    raise Wrong(f"작업판 폴더에 쓸 수 없다: {os.path.dirname(self.path)}. 폴더의 쓰기 권한을 본다")
                 with contextlib.suppress(OSError):
                     if time.time() - os.path.getmtime(self.path) > self.stale:
                         os.unlink(self.path)
@@ -101,7 +115,7 @@ def write_text(path, text):
     """다 쓴 뒤에 이름을 바꿔 넣는다(쓰다 멈춰도 원래 파일이 남는다)."""
     path = pathlib.Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(path.name + ".쓰는중")
+    tmp = path.with_name(f"{path.name}.{os.getpid()}-{threading.get_ident()}.쓰는중")      # 둘이 한꺼번에 써도 서로의 것을 집어 가지 않게
     tmp.write_bytes(text.encode("utf-8"))
     for i in range(20):
         try:
@@ -131,7 +145,7 @@ def clean(kind, key, value):
         value = ""
     if shape == "여럿":
         return [str(v).strip() for v in model.many(value) if str(v).strip()]
-    if shape == "담당":
+    if shape == "담당" or (spec is None and key in PEOPLE_KEYS):
         names = [str(v).strip() for v in model.many(value) if str(v).strip()]
         return names[0] if len(names) == 1 else names or ""
     if shape == "수":
@@ -141,8 +155,12 @@ def clean(kind, key, value):
             if isinstance(value, bool):
                 raise ValueError
             num = float(value)
-        except (TypeError, ValueError):
+            if not math.isfinite(num):                   # 'nan'·'inf' 는 파이썬만 숫자로 본다(화면이 읽지 못하는 파일이 된다)
+                raise ValueError
+        except (TypeError, ValueError, OverflowError):
             raise Wrong(f"'{key}'는 숫자로 적는다")
+        if abs(num) >= 1e9:
+            raise Wrong(f"'{key}'에 적은 수가 너무 크다")
         return int(num) if num.is_integer() else num
     if shape in ("날", "달"):
         if value == "":
@@ -201,9 +219,15 @@ def swap_person(data, old, new):
                 row[k] = seen[0] if len(seen) == 1 else seen
 
 
+def plain_name(name, what, example):
+    """숫자만으로 된 이름은 받지 않는다(브라우저 쪽에서 차례가 바뀐다)."""
+    if re.fullmatch(r"[0-9]+", str(name)):
+        raise Wrong(f"숫자만으로 된 {what}은 쓰지 않는다(예: {example})")
+
+
 # ---------------------------------------------------------------- 고치는 일 하나씩
-def do(data, op, made):
-    """자료(data)에 일 하나를 한다. made = 이번 묶음에서 새로 만든 번호들('@1' 로 가리킨다)"""
+def do(data, op, made, spent=()):
+    """자료(data)에 일 하나를 한다. made = 이번 묶음에서 새로 만든 번호들('@1' 로 가리킨다). spent = 예전에 쓴 번호들(지운 줄의 번호를 다시 주지 않는다)"""
     if not isinstance(op, dict):
         raise Wrong("고칠 일은 묶음({ })으로 적는다")
 
@@ -226,10 +250,21 @@ def do(data, op, made):
     if what == "고침":
         no = ref(op.get("번호"))
         kind, row = find(no)
-        values = op.get("칸")
-        if not isinstance(values, dict) or not values:
+        values, more = op.get("칸"), op.get("덧붙임")
+        if more is not None and (not isinstance(more, dict) or any(not isinstance(v, str) for v in more.values())):
+            raise Wrong("'덧붙임'은 '칸 이름: 글' 묶음으로 적는다")
+        if not isinstance(values, dict) and not (values is None and more) or not (values or more):
             raise Wrong("고칠 칸이 없다")
+        values = dict(values or {})
+        for key, text in (more or {}).items():              # 지금 글 뒤에 잇는다
+            now = values.get(key, row.get(key))
+            if now not in ("", None) and not isinstance(now, (str, int, float)):
+                raise Wrong(f"'{key}'에는 글을 덧붙일 수 없다")
+            values[key] = f"{now} / {text.strip()}" if now not in ("", None) and text.strip() else now if now not in ("", None) else text.strip()
         order = model.KINDS[kind]["차례"]
+        for key in values:                                  # 다른 것보다 먼저 본다(브라우저는 숫자만으로 된 칸을 맨 앞으로 옮겨 놓는다)
+            if key not in row and key not in order:
+                plain_name(key, "칸 이름", "2027년")
         for key, value in values.items():
             if key == "번호" or (kind == "이음" and key in ("앞", "뒤")):
                 raise Wrong(f"'{key}'는 바꾸지 않는다(지우고 새로 만든다)")
@@ -245,16 +280,19 @@ def do(data, op, made):
         return no
     if what == "더함":
         kind = op.get("종류")
+        if op.get("칸") is not None and not isinstance(op["칸"], dict):
+            raise Wrong("'칸'은 '칸 이름: 값' 묶음으로 적는다")
         values = dict(op.get("칸") or {})
         if kind == "이음":
             return do(data, {"일": "이음", "앞": values.get("앞"), "뒤": values.get("뒤"), "뜻": values.get("뜻") or "관련",
-                             "메모": values.get("메모")}, made)
+                             "메모": values.get("메모")}, made, spent)
         if kind not in model.KINDS or kind == "문서":
             raise Wrong(f"'{kind}'는 더할 수 없는 종류다")
         if kind == "담당":
             key = str(op.get("열쇠") or values.pop("열쇠", "") or "").strip()
             if not key or "/" in key:
                 raise Wrong("담당의 줄임말(예: 구매)을 적는다. '/'는 쓰지 않는다")
+            plain_name(key, "줄임말", "구매2")
             if key in data["담당"]:
                 raise Wrong(f"담당 '{key}'가 이미 있다")
             data["담당"][key] = {k: clean(kind, k, values.get(k, "")) for k in ("역할", "이름", "소속", "하는 일")}
@@ -281,9 +319,16 @@ def do(data, op, made):
         if kind == "칸" and (values.get("열") in ("", None) or values.get("행") in ("", None)):
             taken = {(r.get("열"), r.get("행")) for r in data["이을 것"]["칸"]}
             col = max((c for c, _ in taken if isinstance(c, int)), default=0) if values.get("열") in ("", None) else values["열"]
-            line = next(n for n in range(100) if (col, n) not in taken)
+            line = next((n for n in range(100) if (col, n) not in taken), None)
+            if line is None:
+                raise Wrong("그 열에 빈 자리가 없다. 행을 적어 준다")
             values["열"], values["행"] = col, line if values.get("행") in ("", None) else values["행"]
-        no = str(op.get("번호") or "").strip() or model.next_id(data, model.head_of(kind, values))
+        for key in values:
+            if key not in model.KINDS[kind]["차례"]:
+                plain_name(key, "칸 이름", "2027년")
+        if kind == "갖출 것" and values.get("상태") == "진행 중" and not values.get("시작한 날"):
+            values["시작한 날"] = model.iso(today())
+        no = str(op.get("번호") or "").strip() or model.next_id(data, model.head_of(kind, values), spent)
         if no in model.index(data):
             raise Wrong(f"번호 '{no}'가 이미 있다")
         rows, row = box(data, kind), model.new_row(kind, values, no)
@@ -302,6 +347,8 @@ def do(data, op, made):
         if kind == "담당":
             key = no.split("/", 1)[1]
             used, other = uses_of(data, key), op.get("대신")
+            if other is not None and not isinstance(other, str):
+                raise Wrong("대신 맡을 담당은 줄임말 하나로 적는다")
             if used and not other:
                 where = ", ".join(f"{n}({k})" for n, _kind, k in used[:6]) + (" …" if len(used) > 6 else "")
                 raise Wrong(f"담당 '{key}'를 {len(used)}곳에서 쓰고 있다: {where}. 대신 맡을 담당을 고르거나 먼저 그 줄들을 바꾼다")
@@ -316,7 +363,7 @@ def do(data, op, made):
                 if touching and not op.get("함께"):
                     raise Wrong(f"선 {len(touching)}개가 이 상자에 닿아 있다: {', '.join(r['번호'] for r in touching)}. 그 선도 함께 지우거나 먼저 다른 상자로 옮긴다")
                 for r in touching:
-                    do(data, {"일": "지움", "번호": r["번호"]}, made)
+                    do(data, {"일": "지움", "번호": r["번호"]}, made, spent)
             box(data, kind)[:] = [r for r in box(data, kind) if r is not row]
         for _n, (_k, other) in model.index(data).items():            # 이 번호를 가리키던 연결도 함께 끊는다
             for k in model.LINK_KEYS:
@@ -351,10 +398,10 @@ def do(data, op, made):
                 if b not in ra.setdefault("딸린 것", []):
                     ra["딸린 것"].append(b)
             else:
-                mean = mean or "관련"
+                mean = mean or "기다림"                          # 뜻을 비우면 기다림이다(틀에 적을 자리가 없는 두 종류끼리)
                 rows = data.setdefault("이음", [])
                 if not any(e.get("앞") == a and e.get("뒤") == b and (e.get("뜻") or "") == mean for e in rows):
-                    rows.append({"번호": model.next_id(data, "이음"), "앞": a, "뒤": b, "뜻": mean, "메모": str(op.get("메모") or "").strip()})
+                    rows.append({"번호": model.next_id(data, "이음", spent), "앞": a, "뒤": b, "뜻": mean, "메모": str(op.get("메모") or "").strip()})
             return f"{a}→{b}"
         cut = 0
         for x, y, kx, rx, ry in ((a, b, ka, ra, rb),) + (((b, a, kb, rb, ra),) if op.get("양쪽") else ()):
@@ -378,10 +425,15 @@ def do(data, op, made):
         if kind != "담당" or not new or "/" in new:
             raise Wrong("담당의 줄임말만 바꾼다. 새 줄임말에 '/'는 쓰지 않는다")
         old = no.split("/", 1)[1]
+        plain_name(new, "줄임말", "구매2")
         if new != old and new in data["담당"]:
             raise Wrong(f"담당 '{new}'가 이미 있다")
         data["담당"] = {(new if k == old else k): v for k, v in data["담당"].items()}
         swap_person(data, old, new)
+        for e in data.get("이음") or []:
+            for k in ("앞", "뒤"):
+                if e.get(k) == no:
+                    e[k] = "담당/" + new
         return "담당/" + new
     if what == "통째":
         if not isinstance(op.get("자료"), dict):
@@ -464,18 +516,57 @@ def diff(old, new):
     return changes, rows
 
 
+def undone(recs):
+    """되돌려진 묶음들. 되돌린 것을 다시 되돌렸거나 일부만 되돌렸으면 처음 것은 되돌려진 것이 아니다."""
+    back, gone = {}, set()
+    for r in recs:
+        if r.get("되돌린 묶음") and not r.get("건너뜀"):
+            back.setdefault(r["되돌린 묶음"], []).append(r.get("묶음"))
+    for r in reversed(recs):                         # 되돌린 묶음은 늘 뒤에 있으니 나중 것부터 본다
+        if any(b not in gone for b in back.get(r.get("묶음"), ())):
+            gone.add(r.get("묶음"))
+    return gone
+
+
+def since_when(since):
+    """언제부터 — 순번(수)이나 때(글). 읽지 못하는 말이면 '바뀐 것이 없다'고 하지 않고 틀렸다고 알린다."""
+    if since is None or isinstance(since, int):
+        return since
+    text = str(since).strip()
+    if re.fullmatch(r"[0-9]{1,9}", text):
+        return int(text)
+    if text and not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}([T ][0-9]{2}:[0-9]{2}(:[0-9]{2})?([+-][0-9]{2}:[0-9]{2}|Z)?)?", text):
+        raise Wrong(f"언제부터인지 읽지 못했다: '{text[:60]}'. 순번(예: 12)이나 날짜(2026-12-22, 2026-12-22T09:00)로 적는다")
+    return text.replace(" ", "T")
+
+
 SPARE = ("이음", "더한 것")                          # 원본 파일에 없다가 작업판이 처음 쓸 때 만드는 목록
 
 
 def restore(data, rows, skipped):
-    """줄들을 바뀌기 전('앞줄')으로 되돌린다. 지금 줄이 그때의 '뒤줄'과 다르면 건너뛴다.
+    """줄들을 바뀌기 전('앞줄')으로 되돌린다. 그 뒤에 다시 바뀐 칸은 그대로 두고, 무엇을 못 되돌렸는지 skipped 에 글로 적는다.
     지워졌던 줄을 다시 넣는 일은 맨 나중에, 예전 자리가 앞선 것부터 한다(뒤의 것을 먼저 넣으면 차례가 뒤바뀐다)."""
     back = []
+
+    def skip(rec, why):
+        row = rec["앞줄"] or rec["뒤줄"]
+        skipped.append(f"'{model.name_of(rec['종류'], row) or rec['번호']}'({rec['번호']}): {why}")
+
     for rec in reversed(rows):
         no, kind, before, after = rec["번호"], rec["종류"], rec["앞줄"], rec["뒤줄"]
-        now = model.index(data).get(no)
-        if (now[1] if now else None) != after:
-            skipped.append(no)
+        got = model.index(data).get(no)
+        now = got[1] if got else None
+        if now != after:
+            if now == before:                               # 이미 그렇게 되어 있다
+                continue
+            if after is None:
+                raise Wrong(f"되돌리지 못했다 — 지운 줄의 번호 '{no}'를 지금 다른 줄('{model.name_of(*got)}')이 쓰고 있다")
+            if before is None or now is None:
+                skip(rec, "그 뒤에 고친 줄이라 지우지 않았다" if now is not None else "그 뒤에 지운 줄이다")
+                continue
+            kept = undo_fields(now, before, after)
+            if kept:
+                skip(rec, f"그 뒤에 다시 바뀐 칸은 그대로 뒀다 — {', '.join(kept)}")
             continue
         if kind == "문서":
             data["문서"] = copy.deepcopy(before)
@@ -504,10 +595,49 @@ def restore(data, rows, skipped):
         else:
             rows_ = box(data, kind)
             rows_.insert(min(rec.get("자리", len(rows_)), len(rows_)), before)
+    idx = model.index(data)
+    for rec in rows:                                        # 되살린 연결의 저쪽 끝이 그 사이에 지워졌으면 그 연결만 뺀다
+        got = idx.get(rec["번호"])
+        for k in model.LINK_KEYS if got and got[0] not in ("문서", "담당", "이음") else ():
+            lost = [n for n in got[1].get(k) or [] if n not in idx]
+            if lost:
+                got[1][k] = [n for n in got[1][k] if n in idx]
+                skip(rec, f"이어져 있던 {', '.join(map(str, lost))} 줄이 지금은 없다")
+        if got and got[0] == "이음":
+            tie = [got[1].get(k) or "" for k in ("앞", "뒤", "뜻")]
+            why = "이어져 있던 줄이 지금은 없다" if not set(tie[:2]) <= set(idx) else \
+                "같은 이음이 이미 있다" if any(e is not got[1] and [e.get(k) or "" for k in ("앞", "뒤", "뜻")] == tie for e in data["이음"]) else ""
+            if why:
+                data["이음"] = [e for e in data["이음"] if e is not got[1]]
+                skip(rec, why)
     return data
 
 
-def adopt_ids(old, new):
+def undo_fields(now, before, after):
+    """줄 하나를 칸마다 되돌린다. 연결은 그때 더하고 뺀 것만 되돌린다. 그 뒤에 다시 바뀐 칸은 두고 그 이름을 낸다."""
+    kept, none = [], object()
+    for key in [*after, *(k for k in before if k not in after)]:
+        b, a, c = before.get(key, none), after.get(key, none), now.get(key, none)
+        if a == b or c == b:
+            continue
+        if key in model.LINK_KEYS and all(x is none or isinstance(x, list) for x in (a, b, c)):
+            b, a, c = ([] if x is none else x for x in (b, a, c))
+            c = [n for n in c if n in b or n not in a]
+            for i, n in enumerate(b):
+                if n not in a and n not in c:
+                    c.insert(min(i, len(c)), n)
+            now[key] = c
+        elif c == a:
+            if b is none:
+                del now[key]
+            else:
+                now[key] = copy.deepcopy(b)
+        else:
+            kept.append(key)
+    return kept
+
+
+def adopt_ids(old, new, spent=()):
     """파일에 번호가 없는 '이번 2주' 줄에, 같은 할 일을 가진 예전 줄의 번호를 물려준다."""
     spare = {}
     for row in (old or {}).get("이번 2주") or []:
@@ -517,9 +647,9 @@ def adopt_ids(old, new):
         if row.get("번호"):
             continue
         same = [n for n in spare.get(row.get("할 일"), []) if n and n not in taken]
-        no = same[0] if same else model.next_id(new, "주", taken | {n for v in spare.values() for n in v if n})
+        no = same[0] if same else model.next_id(new, "주", taken | {n for v in spare.values() for n in v if n} | set(spent))
         taken.add(no)
-        new["이번 2주"][i] = {"번호": no, **row}
+        new["이번 2주"][i] = {"번호": no, **{k: v for k, v in row.items() if k != "번호"}}
 
 
 # ---------------------------------------------------------------- 저장소
@@ -537,6 +667,7 @@ class Store:
         self._depth = 0
         self._file = Lock(self.dir / "잠금")
         self._cache = None                # (해시, 자료)
+        self._spent = (-1, set())         # (기록 파일의 크기, 기록에 나온 번호들)
 
     @contextlib.contextmanager
     def locked(self):
@@ -576,7 +707,7 @@ class Store:
                 raise Wrong(f"{self.plan.name} {e.lineno}줄 {e.colno}칸: JSON 문법이 틀렸다({e.msg}). 그 줄과 바로 윗줄의 쉼표·따옴표·괄호를 본다")
             try:
                 check(new)
-                adopt_ids(shadow, new)
+                adopt_ids(shadow, new, self.spent())
             except ODD as e:
                 raise Wrong(f"{self.plan.name}: 자료의 꼴이 틀렸다({type(e).__name__}: {e})")
         except Wrong as e:
@@ -615,13 +746,13 @@ class Store:
             old = self._sync()
             if self.problem:
                 raise Wrong("자료 파일이 틀려 있어 고칠 수 없다(파일을 먼저 바로잡는다):\n" + self.problem)
-            new, made, skipped = copy.deepcopy(old), [], []
+            new, made, skipped, spent = copy.deepcopy(old), [], [], self.spent()
             for i, op in enumerate(ops, 1):
                 try:
                     if isinstance(op, dict) and op.get("일") == "되돌림":
                         restore(new, op.get("줄") or [], skipped)
                     else:
-                        do(new, op, made)
+                        do(new, op, made, spent)
                 except Wrong as e:
                     raise Wrong(f"{i}번째 일: {e}" if len(ops) > 1 else str(e))
                 except ODD as e:
@@ -636,6 +767,12 @@ class Store:
             changes, rows = diff(old, new)
             out = {"바뀐 것": changes, "새 번호": made, "건너뜀": skipped, "묶음": None}
             if dry or not changes:
+                whole = any(isinstance(op, dict) and op.get("일") == "통째" for op in ops)
+                if whole and not dry and json.dumps(new, ensure_ascii=False) != json.dumps(old, ensure_ascii=False):
+                    text = jsonfmt.dumps(new)                    # 통째로 받은 계획이 줄의 차례나 작업판이 보지 않는 칸만 다르다: 기록할 것은 없어도 받은 대로 쓴다
+                    write_text(self.plan, text)
+                    self._remember(hashlib.sha256(text.encode("utf-8")).hexdigest(), new)
+                    out["그대로 씀"] = True
                 return out
             text = jsonfmt.dumps(new)
             write_text(self.plan, text)
@@ -643,6 +780,8 @@ class Store:
             rec = {"누가": str(who or "이름 없음")[:60], "어디서": via, "까닭": str(why or "")[:400], "바뀐 것": changes, "줄": rows}
             if undo_of:
                 rec["되돌린 묶음"] = undo_of
+            if skipped:
+                rec["건너뜀"] = skipped
             out["묶음"] = self._log(rec)["묶음"]
             return out
 
@@ -655,7 +794,7 @@ class Store:
                 raise Wrong("이 묶음에는 되돌릴 것이 없다")
             out = self.apply([{"일": "되돌림", "줄": rec["줄"]}], who, "되돌림", f"{str(rec.get('때', ''))[:16].replace('T', ' ')} {rec.get('누가', '')}의 바뀜을 되돌림", undo_of=batch)
             if not out["바뀐 것"]:
-                raise Wrong("그 뒤에 다시 바뀌어서 되돌릴 것이 없다")
+                raise Wrong("그 뒤에 다시 바뀌어서 되돌릴 것이 없다" + "".join("\n" + t for t in out["건너뜀"]))
             return out
 
     # ---- 기록
@@ -669,6 +808,16 @@ class Store:
             f.write(json.dumps(rec, ensure_ascii=False) + "\n")
         return rec
 
+    def spent(self):
+        """한 번이라도 쓴 번호들. 지운 줄의 번호를 다시 주면, 그 줄을 되돌릴 때 엉뚱한 줄에 이어진다."""
+        try:
+            size = self.log_path.stat().st_size
+        except OSError:
+            size = 0
+        if size != self._spent[0]:
+            self._spent = (size, {str(row.get("번호")) for rec in self.log() for row in rec.get("줄") or [] if isinstance(row, dict)})
+        return self._spent[1]
+
     def log(self):
         """기록 전체(오래된 것부터). 깨진 줄은 건너뛴다."""
         out = []
@@ -676,7 +825,7 @@ class Store:
             with open(self.log_path, encoding="utf-8") as f:
                 for line in f:
                     with contextlib.suppress(ValueError):
-                        row = json.loads(line)
+                        row = json.loads(line, parse_constant=lambda _word: None)      # 예전에 적힌 NaN 은 빈 것으로 읽는다
                         if isinstance(row, dict):
                             out.append(row)
         except OSError:
@@ -688,10 +837,7 @@ class Store:
         with self.locked():
             self._sync()
             recs = self.log()
-        undone = {r.get("되돌린 묶음") for r in recs if r.get("되돌린 묶음")}
-        if isinstance(since, str) and since.strip().isdigit():
-            since = int(since)
-        out = []
+        gone, since, out = undone(recs), since_when(since), []
         for r in recs:
             if isinstance(since, int) and r.get("순번", 0) <= since:
                 continue
@@ -700,7 +846,7 @@ class Store:
             if not r.get("바뀐 것"):
                 continue
             item = {k: v for k, v in r.items() if rows or k != "줄"}
-            item["되돌려짐"] = r.get("묶음") in undone
+            item["되돌려짐"] = r.get("묶음") in gone
             out.append(item)
         out.reverse()
         return out[:limit] if limit else out
@@ -727,10 +873,12 @@ class Store:
         return self.dir / "만든 것" / "준비현황판.html", self.dir / "만든 것" / "요청서"
 
     def stale(self):
-        """현황판이 자료보다 오래됐나(없으면 True)"""
-        out, _asks = self.outputs()
-        try:
-            return out.stat().st_mtime < self.plan.stat().st_mtime
+        """현황판이나 설치 없이 여는 판이 자료보다 오래됐나(없으면 True)"""
+        from . import onefile                            # onefile 이 이 파일을 쓰므로 여기서 부른다
+        board, _asks = self.outputs()
+        try:                                             # 2초 — 폴더를 통째로 풀거나 베낄 때 생기는 차이는 오래된 것이 아니다
+            plan = self.plan.stat().st_mtime
+            return board.stat().st_mtime < plan or onefile.place(self).stat().st_mtime + 2 < plan
         except OSError:
             return True
 
@@ -738,16 +886,22 @@ class Store:
         mod = prep()
         if not mod:
             raise Wrong("준비 현황판 생성기(_plan/tracks3/prep/build_prep.py)가 없어 만들지 못한다")
-        with self.locked():
+        from . import onefile                            # onefile 이 이 파일을 쓰므로 여기서 부른다
+        with self.locked():                              # 두 창에서 한꺼번에 눌러도 하나씩 만든다
             data = copy.deepcopy(self._sync())
             if self.problem:
                 raise Wrong("자료 파일이 틀려 있어 만들 수 없다:\n" + self.problem)
-        out, folder = self.outputs()
-        out.parent.mkdir(parents=True, exist_ok=True)
-        kept = []
-        try:
-            mod.build(data, today(), out)
-            notes = mod.asks(data, today(), folder, kept)
-        except mod.Wrong as e:
-            raise Wrong(str(e))
-        return {"현황판": str(out), "요청서 폴더": str(folder), "요청서": len(notes), "손으로 고쳐 그대로 둔 것": [k.name for k in kept]}
+            out, folder = self.outputs()
+            out.parent.mkdir(parents=True, exist_ok=True)
+            kept = []
+            try:
+                mod.build(data, today(), out)
+                notes = mod.asks(data, today(), folder, kept)
+            except mod.Wrong as e:
+                raise Wrong(str(e))
+            made = {"현황판": str(out), "요청서 폴더": str(folder), "요청서": len(notes), "손으로 고쳐 그대로 둔 것": [k.name for k in kept]}
+            try:                                         # 앞의 둘은 이미 만들었다 — 마지막 것이 안 돼도 '모두 실패'라고 하지 않는다
+                made["설치 없이 여는 판"] = str(onefile.write(self))
+            except (Wrong, OSError, *ODD) as e:
+                made["설치 없이 여는 판을 못 만든 까닭"] = str(e) or type(e).__name__
+        return made

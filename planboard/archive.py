@@ -4,6 +4,7 @@
     저장할 때마다 새 판이 생기고, 예전 판을 다시 불러올 수 있다.
 (2) 계획 사진 — 계획 자료 전체를 이름 붙여 저장하고, 지금과 견주고, 다시 불러온다(불러오기 전에 지금 것을 자동 저장).
 내보내기는 AXBoard 의 registry/ 양식과 A2A Agent Card 꼴로 '작업판 폴더 안에만' 쓴다 — 진짜 registry/ 로 옮기는 것은 사람."""
+import contextlib
 import datetime
 import json
 import re
@@ -20,6 +21,7 @@ REAL = ("있음", "자리만 있음", "없음")
 GRADES = ("공개", "사내 일반", "사내 기밀", "반출 금지 자료")
 GRADE_CODE = dict(zip(GRADES, ("C0", "C1", "C2", "C3")))          # registry 파일에만 쓰는 기호
 STAGE_CODE = {"구상": "draft", "만드는 중": "draft", "쓰는 중": "active", "멈춤": "paused"}
+KEPT = ("저장한 때", "저장한 이", "판 메모")                          # 판마다 따로 적히는 것
 SLUG = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 SEMVER = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
 LISTS = ("갈래", "쓰는 것", "이은 줄")
@@ -97,22 +99,38 @@ class Cards:
         folder = self.dir / name
         return sorted((p.stem for p in folder.glob("*.json")), key=vkey) if folder.is_dir() else []
 
+    def _read(self, name, version):
+        """판 하나. 파일이 끊겼거나 꼴이 틀렸으면 None"""
+        card = st.read_json(self.dir / name / f"{version}.json", None)
+        try:
+            return {**tidy(card), "판": version, **{k: str(card.get(k) or "") for k in KEPT}} if card["이름"] == name else None
+        except (Wrong, KeyError, TypeError):
+            return None
+
     def get(self, name, version=None):
-        found = self.versions(name)
+        """카드 하나. 판을 주지 않으면 가장 새 판 — 그 파일이 깨졌으면 읽히는 판까지 거슬러 가고 '깨진 판'에 적는다."""
+        found, torn = self.versions(name), []
         if not found or (version and version not in found):
             raise Wrong(f"카드 '{name}'" + (f"의 판 {version}" if version else "") + "가 아카이브에 없다")
-        card = st.read_json(self.dir / name / f"{version or found[-1]}.json", None)
-        if not isinstance(card, dict):
-            raise Wrong(f"카드 '{name}' 파일을 읽지 못했다")
-        return dict(card, **{"판 목록": found})
+        for v in [version] if version else reversed(found):
+            card = self._read(name, v)
+            if card:
+                return {**card, "판 목록": found, **({"깨진 판": torn} if torn else {})}
+            torn.append(v)
+        raise Wrong(f"카드 '{name}'의 파일이 깨져 읽지 못했다(판 {', '.join(torn)}): {self.dir / name}")
 
     def list(self):
-        """카드마다 가장 새 판(종류·이름 차례)"""
+        """카드마다 가장 새 판(종류·이름 차례). 파일이 깨진 카드가 있어도 나머지는 낸다."""
         out = []
         if self.dir.is_dir():
             for folder in sorted(self.dir.iterdir()):
-                if folder.is_dir() and self.versions(folder.name):
-                    out.append(self.get(folder.name))
+                found = self.versions(folder.name) if folder.is_dir() else []
+                if found:
+                    try:
+                        out.append(self.get(folder.name))
+                    except Wrong as e:                               # 읽히는 판이 하나도 없다: 이름만 남긴다('판'이 비어 있다)
+                        out.append({**tidy({"이름": folder.name, "제목": folder.name, "종류": "도구", "상태": "멈춤", "실제": "없음", "설명": str(e)}),
+                                    "판": "", "판 목록": found, "깨진 판": found})
         return sorted(out, key=lambda c: (CARD_KINDS.index(c["종류"]) if c.get("종류") in CARD_KINDS else 9, c["이름"]))
 
     def save(self, card, who="", note=""):
@@ -122,8 +140,11 @@ class Cards:
             found = self.versions(card["이름"])
             if not card["판"] or card["판"] in found:
                 card["판"] = bump(found[-1]) if found else "0.1.0"
-            idx = model.index(self.store.data())
-            lost = [n for n in card["이은 줄"] if n not in idx]
+            idx, was = model.index(self.store.data()), []
+            if found:
+                with contextlib.suppress(Wrong):
+                    was = self.get(card["이름"])["이은 줄"]
+            lost = [n for n in card["이은 줄"] if n not in idx and n not in was]      # 이어 둔 뒤에 계획에서 지운 줄은 그대로 둔다(그것 때문에 카드를 못 고치면 안 된다)
             if lost:
                 raise Wrong(f"이은 줄이 계획에 없다: {', '.join(lost)}")
             card.update({"저장한 때": st.stamp(), "저장한 이": str(who or "")[:60], "판 메모": str(note or "")[:300]})
@@ -154,24 +175,26 @@ class Cards:
     def seed(self):
         """지금 실제로 있는 것과 조사해 둔 도구를 카드로 넣어 둔다. 카드마다 한 번만 — 사람이 지운 카드를 다시 살리지 않는다.
         계획에서 없어진 줄은 '이은 줄'에서 빼고 넣는다."""
-        mark = self.dir.parent / "넣어 둔 카드.json"
-        done = st.read_json(mark, [])
-        idx = model.index(self.store.data())
-        put = []
-        for card in seed_cards():
-            name = card.get("이름")
-            if name in done or self.versions(name):
-                continue
-            card["이은 줄"] = [n for n in model.many(card.get("이은 줄")) if n in idx]
-            try:
-                self.save(card, "작업판", "처음 넣어 둔 카드 — 사실과 다르면 고친다")
-                put.append(name)
-            except Wrong:
-                continue                                         # 꼴이 틀린 카드는 건너뛴다(다음에 다시 본다)
-        names = sorted(set(done) | set(put))
-        if names != done:
-            st.write_text(mark, json.dumps(names, ensure_ascii=False))
-        return len(put)
+        mark, put = self.dir.parent / "넣어 둔 카드.json", 0
+        with self.store.locked():                                # 두 번 눌러 켜도 하나씩 — 표시도 이 안에서 읽는다
+            had = st.read_json(mark, [])
+            done = {n for n in had if isinstance(n, str)} if isinstance(had, list) else set()
+            names, idx = set(done), model.index(self.store.data())
+            for card in seed_cards():
+                name = card.get("이름")
+                if name in done:
+                    continue
+                if not self.versions(name):                      # 이미 있으면(도중에 꺼졌거나 사람이 만든 것) 표시만 한다
+                    card["이은 줄"] = [n for n in model.many(card.get("이은 줄")) if n in idx]
+                    try:
+                        self.save(card, "작업판", "처음 넣어 둔 카드 — 사실과 다르면 고친다")
+                    except Wrong:
+                        continue                                 # 꼴이 틀린 카드는 건너뛴다(다음에 다시 본다)
+                    put += 1
+                names.add(name)
+            if sorted(names) != had:
+                st.write_text(mark, json.dumps(sorted(names), ensure_ascii=False))
+        return put
 
 
 def _table(rows, heads):
@@ -179,6 +202,11 @@ def _table(rows, heads):
     for r in rows:
         lines.append("| " + " | ".join(str(r.get(h, "")).replace("|", "/").replace("\n", " ") for h in heads) + " |")
     return "\n".join(lines)
+
+
+def _front(lines):
+    """머리(--- 사이)의 칸은 한 줄이어야 한다. 값에 든 줄바꿈은 빈칸으로"""
+    return [re.sub(r"\s*[\r\n]+\s*", " ", line) for line in lines]
 
 
 def to_registry(card):
@@ -195,18 +223,18 @@ def to_registry(card):
         return f"mcp/{name}.json", json.dumps(body, ensure_ascii=False, indent=2) + "\n"
     head = ["---", f"name: {name}"]
     if card["종류"] == "일의 흐름":
-        head += [f"description: {card['설명']}", f"task: {card['그 밖'].get('과제', '')}", f"version: {card['판']}", f"owner: {card['맡은 이']}", f"status: {status}",
-                 f"skills: {', '.join(model.many(card['그 밖'].get('skills')))}", f"mcp: {', '.join(uses)}", f"gates: {card['그 밖'].get('승인 단계', '')}", "---", "",
+        head += [*_front([f"description: {card['설명']}", f"task: {card['그 밖'].get('과제', '')}", f"version: {card['판']}", f"owner: {card['맡은 이']}", f"status: {status}",
+                          f"skills: {', '.join(model.many(card['그 밖'].get('skills')))}", f"mcp: {', '.join(uses)}", f"gates: {card['그 밖'].get('승인 단계', '')}"]), "---", "",
                  _table(card["단계"], ["단계", "시점", "등급", "내용", "사용"]), "", "등급: 상 = Agent 가 실행 · 중 = 초안 생성 후 사람 확인 · 하 = 사람 몫", ""]
         return f"workflows/{name}.md", "\n".join(head)
     rows = lambda key: [{"필드": r.get("이름", ""), "타입": r.get("꼴", "string"), "필수": "Y" if r.get("꼭") in (True, "Y", "y", "예") else "N",
                          "개념": r.get("개념", ""), "설명": r.get("설명", "")} for r in card[key]]          # noqa: E731
-    head += [f"title: {card['제목']}", f"description: {card['설명']}", f"version: {card['판']}", f"owner: {card['맡은 이']}",
+    head += [*_front([f"title: {card['제목']}", f"description: {card['설명']}", f"version: {card['판']}", f"owner: {card['맡은 이']}",
              f"task: {card['그 밖'].get('과제', '')}", f"status: {status}", f"role: {card['그 밖'].get('role', 'sub')}", f"catalog: {card['그 밖'].get('catalog', '')}",
              f"skills: {', '.join(model.many(card['그 밖'].get('skills')))}", f"mcp: {', '.join(uses)}", f"data_class: {grade}",
              f"hitl: {card['그 밖'].get('hitl', 'before' if card['사람이 승인할 곳'] else 'none')}", f"trigger: {card['그 밖'].get('trigger', 'manual')}",
              f"connector: {card['그 밖'].get('connector', '')}", f"expose_a2a: {'true' if card['그 밖'].get('expose_a2a') in (True, 'true', '예') else 'false'}",
-             f"model: {card['그 밖'].get('model', '')}", f"tools: {', '.join(uses)}", "---", "", f"# {name}", "", "## 역할", f"- {card['설명']}", "",
+             f"model: {card['그 밖'].get('model', '')}", f"tools: {', '.join(uses)}"]), "---", "", f"# {name}", "", "## 역할", f"- {card['설명']}", "",
              "## 입력", _table(rows("입력"), ["필드", "타입", "필수", "개념", "설명"]), "", "## 출력", _table(rows("출력"), ["필드", "타입", "필수", "개념", "설명"]), "",
              "## 호출", "```", str(card["부르는 법"] or ""), "```", "", "## 승인 게이트", f"- {card['사람이 승인할 곳'] or '(없음)'}", "", "## A2A 노출",
              "- 팀 밖에서 호출될 때만 Agent Card 를 발행한다.", ""]
@@ -243,7 +271,8 @@ class Snaps:
         data = self.store.data()
         safe = re.sub(r"[^\w가-힣-]+", "_", str(name or "").strip())[:40].strip("_") or "이름없음"
         stem = f"{datetime.datetime.now():%Y%m%d-%H%M%S}_{safe}"
-        count = {k: len(model.rows(data, k)) for k in ("갖출 것", "이을 곳", "마일스톤", "작업", "정할 것", "이번 2주", "더한 것", "이음")}
+        count = {k: len(model.rows(data, k)) for k in ("갖출 것", "이을 곳", "마일스톤", "작업", "정할 것", "이번 2주", "더한 것")}
+        count["연결"] = len(model.edges(data))
         with self.store.locked():
             key, n = stem, 1
             while (self.dir / f"{key}.json").exists():               # 같은 초에 같은 이름으로 또 찍어도 앞의 것을 덮어쓰지 않는다
@@ -276,7 +305,7 @@ class Snaps:
         snap = self.get(key)
         with self.store.locked():
             kept = self.save(f"불러오기 전({snap.get('이름', key)})", "불러오기 전에 자동으로 저장함", who, auto=True)
-            out = self.store.apply([{"일": "통째", "자료": snap["자료"]}], who, "아카이브", f"계획 사진 '{snap.get('이름', key)}'({snap.get('때', '')})을 불러옴")
+            out = self.store.apply([{"일": "통째", "자료": snap["자료"]}], who, "아카이브", f"계획 사진 '{snap.get('이름', key)}'({str(snap.get('때') or '')[:16].replace('T', ' ')})을 불러옴")
         return {"불러온 것": snap.get("이름", key), "자동 저장": kept["열쇠"], "바뀐 것": out["바뀐 것"], "묶음": out["묶음"]}
 
     def remove(self, key):
@@ -308,7 +337,7 @@ SEED = (
           memo="실제 라이다 엔진과 Ansys 는 아직 이어지지 않았다 — 공식 전자기 MCP와 예시 하네스는 '쓸 자리'만 있다. 고객 RFQ·도면은 반출 금지 자료라 합성 자료만 쓴다."),
     _card("maxwell-harness", "예시 하네스(로컬 모델로 Maxwell 기본 설정)", "프로그램", "있음", "만드는 중",
           "로컬 모델이 Maxwell 해석의 기본 설정을 채우는 예시 프로젝트. 채운 설정을 뼈대가 받아 푸는 쪽으로 잇는다.",
-          "Advanced_modify_MoE_v3", "", ("가상설계",), grade="사내 기밀",
+          "(이 저장소에 없는 폴더)", "", ("가상설계",), grade="사내 기밀",
           uses=("pyaedt",), links=("환경-5", "선-9", "작업-6"), extra=_ours("전자기"),
           memo="pyaedt 0.24.1 기준이다 — 지금 공식 판(1.12.0)으로 옮길 때 걸리는 곳은 R1 노트 9절. 이 PC에는 AEDT가 없어 실제 적용은 해석 PC에서 본다."),
     _card("prep-board", "준비 현황판 생성기", "프로그램", "있음", "쓰는 중",

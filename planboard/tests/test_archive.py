@@ -4,10 +4,12 @@
 import datetime
 import json
 import pathlib
+import threading
 import unittest
 from unittest import mock
 
 from planboard import archive, model
+from planboard import store as st
 from planboard.model import Wrong
 
 from .support import REAL_PLAN, PlanCase, inside
@@ -41,6 +43,26 @@ class SeedCards(PlanCase):
         self.assertEqual(sorted(card["이름"] for card in cards.list()), want[1:])
         self.assert_untouched()
 
+    def test_two_boards_starting_at_once_put_each_card_once(self):
+        few = archive.seed_cards()[:6]
+        with mock.patch.object(archive, "seed_cards", side_effect=lambda: [dict(c) for c in few]):
+            boxes, put = [archive.Cards(st.Store(self.plan, self.data_dir)) for _ in range(3)], []
+            many = [threading.Thread(target=lambda b=b: put.append(b.seed())) for b in boxes]
+            for t in many:
+                t.start()
+            for t in many:
+                t.join(60)
+        self.assertEqual(sorted(put), [0, 0, len(few)])
+        self.assertEqual({len(c["판 목록"]) for c in (boxes[0].get(x["이름"]) for x in few)}, {1})
+
+    def test_a_card_made_by_a_person_is_not_covered_by_the_seed(self):
+        cards, seed = archive.Cards(self.store), archive.seed_cards()[0]
+        cards.save({**CARD, "이름": seed["이름"], "제목": "사람이 먼저 만든 카드"}, "시험")
+        cards.seed()
+        self.assertEqual(cards.get(seed["이름"])["제목"], "사람이 먼저 만든 카드")
+        cards.remove(seed["이름"])
+        self.assertEqual(cards.seed(), 0)                                           # 지운 뒤에도 처음 카드가 대신 들어오지 않는다
+
 
 class Cards(PlanCase):
     def setUp(self):
@@ -65,6 +87,24 @@ class Cards(PlanCase):
         self.assertEqual(self.cards.versions("test-reader"), [])
         mile = self.some("마일스톤")
         self.assertEqual(self.cards.save(dict(CARD, **{"이은 줄": [mile]}), "시험")["이은 줄"], [mile])
+
+    def test_a_torn_card_does_not_hide_the_others(self):
+        self.cards.save(dict(CARD), "시험", "첫 판")
+        self.cards.save(dict(CARD, 제목="고친 것"), "시험")
+        self.cards.save(dict(TOOL), "시험")
+        folder = self.cards.dir / CARD["이름"]
+        for text in ('{"이름": "test', "{}", "[]", '{"이름": "test-reader", "종류": "로봇"}'):
+            with self.subTest(text):
+                (folder / "0.1.1.json").write_text(text, encoding="utf-8")
+                got = {c["이름"]: c for c in self.cards.list()}
+                self.assertEqual(set(got), {CARD["이름"], TOOL["이름"]})
+                self.assertEqual((got[CARD["이름"]]["제목"], got[CARD["이름"]]["판"], got[CARD["이름"]]["깨진 판"], got[CARD["이름"]]["판 메모"]), (CARD["제목"], "0.1.0", ["0.1.1"], "첫 판"))
+                with self.assertRaisesRegex(Wrong, "깨져 읽지 못했다"):
+                    self.cards.get(CARD["이름"], "0.1.1")
+        (folder / "0.1.0.json").write_text("", encoding="utf-8")                      # 읽히는 판이 하나도 없으면 이름만 남긴다
+        torn = {c["이름"]: c for c in self.cards.list()}[CARD["이름"]]
+        self.assertEqual((torn["판"], torn["깨진 판"], torn["판 목록"]), ("", ["0.1.0", "0.1.1"], ["0.1.0", "0.1.1"]))
+        self.assertEqual(self.cards.save(dict(CARD, 제목="다시 쓴 것"), "시험")["판"], "0.1.2")
 
     def test_malformed_cards_are_refused(self):
         cases = (("한글 이름", dict(CARD, 이름="읽는-에이전트"), "이름"), ("모르는 종류", dict(CARD, 종류="로봇"), "종류"),
@@ -93,6 +133,24 @@ class Cards(PlanCase):
         self.assertIn("name: test-reader", (out / "registry" / "agents" / "test-reader.md").read_text(encoding="utf-8"))
         with self.assertRaises(Wrong):
             self.cards.export("no-such-card")
+
+    def test_a_card_can_still_be_edited_after_its_plan_row_is_deleted(self):
+        gear = self.add_gear()
+        self.cards.save({**CARD, "이은 줄": [gear]}, "시험")
+        self.store.apply([{"일": "지움", "번호": gear}], "시험")
+        self.assertEqual(self.cards.save({**CARD, "이은 줄": [gear], "제목": "고친 제목"}, "시험")["이은 줄"], [gear])
+        with self.assertRaisesRegex(Wrong, "없는-9"):                       # 새로 더한 없는 번호는 여전히 거절한다
+            self.cards.save({**CARD, "이은 줄": [gear, "없는-9"]}, "시험")
+
+    def test_exported_heads_stay_on_one_line(self):
+        self.cards.save({**CARD, "설명": "첫 줄\n---\nmodel: 다른 것", "맡은 이": "AX\r\n둘째"}, "시험")
+        flow = {"이름": "test-flow", "제목": "시험 흐름", "종류": "일의 흐름", "상태": "구상", "실제": "없음", "설명": "첫 줄\n---\nstatus: active"}
+        self.cards.save(flow, "시험")
+        for name in ("test-reader", "test-flow"):
+            text = next(pathlib.Path(f).read_text(encoding="utf-8") for f in self.cards.export(name) if f.endswith(".md"))
+            head = text.split("\n---\n", 1)[0]
+            self.assertIn("description: 첫 줄 --- ", head)
+            self.assertEqual([line for line in head.splitlines()[1:] if ": " not in line and not line.endswith(":")], [], name)
 
     def test_removed_card_moves_to_the_bin(self):
         self.cards.save(dict(CARD), "시험")
@@ -130,6 +188,10 @@ class Snapshots(PlanCase):
         self.assertEqual([(s["열쇠"], s["이름"]) for s in auto], [(out["자동 저장"], "불러오기 전(고치기 전)")])
         self.assertEqual(len(self.snaps.compare(out["자동 저장"])), 2)
         self.assertEqual(len(self.snaps.list()), 2)
+
+    def test_a_snapshot_counts_the_connections(self):
+        snap = archive.Snaps(self.store).save("연결 수", who="시험")
+        self.assertEqual(snap["수"]["연결"], len(model.edges(self.store.data())))
 
     def test_bad_or_unknown_key_is_refused(self):
         self.store.data()

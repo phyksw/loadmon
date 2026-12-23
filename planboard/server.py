@@ -2,10 +2,13 @@
 """작업판의 화면과 그 뒤의 API. 이 PC 안(127.0.0.1)에서만 열린다.
 
 지키는 것: 127.0.0.1 에만 묶는다 · Host 머리말이 이 서버가 아니면 거절 · 쓰는 요청은 JSON 과 X-Planboard 머리말이 있어야 한다
-(다른 웹 페이지가 몰래 부르지 못하게) · 다른 곳에서 부르도록 허락하는 머리말(CORS)을 내지 않는다 · 크기 한도 · 파일 이름은 서버가 짓는다.
+(다른 웹 페이지가 몰래 부르지 못하게) · 다른 페이지 안에 끼워 넣지 못한다 · 다른 곳에서 부르도록 허락하는 머리말(CORS)을 내지 않는다 · 크기 한도 · 파일 이름은 서버가 짓는다.
 """
 import contextlib
+import hashlib
+import socket
 import json
+import os
 import secrets
 import threading
 import time
@@ -21,6 +24,7 @@ STATIC = {"/": ("index.html", "text/html; charset=utf-8"), "/index.html": ("inde
 AUDIO = {"audio/webm": ".webm", "audio/ogg": ".ogg", "audio/wav": ".wav", "audio/x-wav": ".wav", "audio/wave": ".wav", "audio/mp4": ".m4a", "audio/mpeg": ".mp3"}
 JSON_MAX, AUDIO_MAX = 2 * 1024 * 1024, 25 * 1024 * 1024
 DRAIN_MAX = AUDIO_MAX                                # 거절할 때 읽어 버리는 몸통의 한도(이보다 큰 것은 답이 가기 전에 끊길 수 있다)
+CODE = hashlib.sha256(b"".join(p.read_bytes() for p in sorted(paths.HERE.glob("*.py")))).hexdigest()[:12]      # 켜져 있는 것이 고치기 전의 것인지 알아보는 표
 SETTINGS = {"누가": "", "받아쓰기 모델": "small", "받아쓰기 장치": "cpu", "녹음 남김": False}
 
 
@@ -55,17 +59,22 @@ class Ctx:
                                               "기다림": {"앞": model.NEEDABLE, "뒤": model.NEEDS}, "딸림": model.FOLLOWABLE},
                 "한눈": brief.overview(self.store, self.box, self.notes), "제안": self.box.all(data), "풀 것": self.notes.list(), "깃발": flags,
                 "문제": self.store.problem, "순번": self.store.last_seq(), "받아쓰기": voice.status(), "설정": self.settings(),
-                "연결": model.edges(data), "연습": paths.practice(), "자료 파일": str(self.store.plan)}
+                "연결": model.edges(data), "연습": paths.practice(), "자료 파일": str(self.store.plan), "프로그램 판": CODE}
+
+    def whoami(self):
+        """어느 계획을 연 작업판인가(두 번 눌러 켰을 때 알아보는 곳). 잠금을 기다리지 않는다"""
+        return {"자료 파일": str(self.store.plan), "프로그램 판": CODE}
 
     def pulse(self):
         """밖에서 바뀐 것이 있는지 화면이 가볍게 묻는 곳(파일을 직접 고친 것, 에이전트가 보낸 제안)"""
         data = self.store.data()
-        return {"열쇠": [self.store.last_seq(), len(self.box.all(data)), len(self.notes.list()), self.store.problem]}
+        return {"열쇠": [self.store.last_seq(), len(self.box.all(data)), len(self.notes.list()), self.store.problem, model.iso(st.today())]}
 
     def changes(self, q):
         data = self.store.data()
-        recs = self.store.changes(since=q.get("since") or None, limit=int(q.get("limit") or 60))
-        return {"묶음": [dict(r, 글=[brief.describe(c) for c in r["바뀐 것"]], 피드백=brief.feedback(data, r)) for r in recs], "순번": self.store.last_seq()}
+        recs = self.store.changes(since=q.get("since") or None)
+        return {"묶음": [dict(r, 글=[brief.describe(c) for c in r["바뀐 것"]], 피드백=brief.feedback(data, r)) for r in recs[:int(q.get("limit") or 60)]], "모두": len(recs),
+                "순번": self.store.last_seq()}
 
     def item(self, q):
         data = self.store.data()
@@ -127,7 +136,7 @@ class Ctx:
             return self.apply(b)
         if path == "/api/undo":
             out = self.store.undo(b.get("묶음"), self.who(b))
-            return dict(out, 글=[brief.describe(c) for c in out["바뀐 것"]])
+            return dict(out, 글=[*(f"되돌리지 못한 것 — {t}" for t in out["건너뜀"]), *(brief.describe(c) for c in out["바뀐 것"])])
         if path == "/api/read":
             return self.read(b)
         if path in ("/api/suggest/accept", "/api/suggest/dismiss", "/api/suggest/reopen"):
@@ -136,12 +145,14 @@ class Ctx:
                 out = self.box.accept(b.get("열쇠"), self.who(b))
                 return dict(out, 글=[brief.describe(c) for c in out["바뀐 것"]] if "바뀐 것" in out else ["현황판과 요청서 초안을 다시 만들었다"])
             if how == "dismiss":
-                return dict(self.box.dismiss(b.get("열쇠"), self.who(b), b.get("까닭") or ""), 글=["제안을 넘겼다(제안 탭의 '넘긴 것도 보기'에서 다시 열 수 있다)"])
+                return dict(self.box.dismiss(b.get("열쇠"), self.who(b), b.get("까닭") or ""), 글=["제안을 넘겼다(제안 탭의 '끝난 것도 보기'에서 다시 열 수 있다)"])
             return dict(self.box.reopen(b.get("열쇠"), self.who(b)), 글=["제안을 다시 열었다"])
         if path == "/api/note/add":
             return self.notes.add(b.get("글"), self.who(b), b.get("어디서") or "글")
         if path == "/api/note/done":
             return self.notes.resolve(b.get("번호"), b.get("어떻게") or "", self.who(b))
+        if path == "/api/note/reopen":
+            return self.notes.reopen(b.get("번호"))
         if path == "/api/rebuild":
             return self.store.rebuild()
         if path == "/api/card/save":
@@ -177,12 +188,14 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
     def _send(self, code, body, ctype="application/json; charset=utf-8", close=False):
-        raw = body if isinstance(body, bytes) else (body if isinstance(body, str) else json.dumps(body, ensure_ascii=False)).encode("utf-8")
+        raw = body if isinstance(body, bytes) else (body if isinstance(body, str) else json.dumps(body, ensure_ascii=False, allow_nan=False)).encode("utf-8")
         self.send_response(code)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(raw)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")                              # 다른 페이지가 이 화면을 몰래 끼워 넣고 누르게 하지 못하게
+        self.send_header("Content-Security-Policy", "frame-ancestors 'none'")
         if close:
             self.send_header("Connection", "close")
             self.close_connection = True
@@ -232,7 +245,7 @@ class Handler(BaseHTTPRequestHandler):
             except OSError:
                 return self._send(404, {"틀림": name + " 이 없다"})
         ctx = self.ctx
-        routes = {"/api/state": ctx.state, "/api/pulse": ctx.pulse, "/api/suggestions": lambda: {"제안": ctx.box.all(closed=bool(q.get("closed")))},
+        routes = {"/api/state": ctx.state, "/api/who": ctx.whoami, "/api/pulse": ctx.pulse, "/api/suggestions": lambda: {"제안": ctx.box.all(closed=bool(q.get("closed"))), "풀 것": ctx.notes.list(bool(q.get("closed")))},
                   "/api/changes": lambda: ctx.changes(q), "/api/item": lambda: ctx.item(q), "/api/archive": lambda: ctx.archive(q),
                   "/api/card": lambda: ctx.cards.get(q.get("name", ""), q.get("version") or None),
                   "/api/snap/compare": lambda: {"글": [brief.describe(c) for c in ctx.snaps.compare(q.get("key", ""))]},
@@ -274,24 +287,109 @@ class Handler(BaseHTTPRequestHandler):
         self._run(lambda: self.ctx.post(path, body))
 
 
-def make(port=9410, store=None):
-    """서버를 만든다(아직 돌리지 않는다). port=0 이면 빈 포트를 고른다."""
+class Httpd(ThreadingHTTPServer):
+    daemon_threads = True
+    allow_reuse_address = os.name != "nt"            # 윈도우에서 이 값이 참이면 두 프로그램이 같은 포트를 함께 잡아 버린다
+
+
+def prepare(store=None):
+    """포트를 열기 전에 할 일: 계획을 읽고, 처음 넣을 카드를 넣고, 생성기를 읽어 둔다. 파일을 못 읽거나 못 쓰면 그 까닭이 여기서 난다."""
     ctx = Ctx(store)
-    ctx.store.data()                                  # 자료를 읽을 수 있는지 먼저 본다
+    ctx.store.data()
     ctx.cards.seed()
-    handler = type("PlanboardHandler", (Handler,), {"ctx": ctx})
-    httpd = ThreadingHTTPServer(("127.0.0.1", port), handler)
-    httpd.daemon_threads = True
+    st.prep()
+    return ctx
+
+
+def listen(ctx, port):
+    """포트를 연다(아직 돌리지 않는다). port=0 이면 빈 포트를 고른다."""
+    httpd = Httpd(("127.0.0.1", port), type("PlanboardHandler", (Handler,), {"ctx": ctx}))
     ctx.port = httpd.server_address[1]
-    return httpd, ctx
+    return httpd
 
 
-def serve(port=9410, open_browser=True):
-    httpd, ctx = make(port)
+def make(port=9410, store=None):
+    ctx = prepare(store)
+    return listen(ctx, port), ctx
+
+
+def ask(port, path, wait):
+    """그 포트에 물어 본 답(JSON). 받는 곳이 없으면 ConnectionError, wait 초 안에 읽을 수 있는 답이 없으면 None.
+    답을 끝없이 흘리는 프로그램이 있어도 멈춰 있지 않게, 기다리는 시간과 받는 크기에 끝을 둔다."""
+    end, got = time.monotonic() + wait, b""
+    try:
+        con = socket.create_connection(("127.0.0.1", port), timeout=0.3)
+    except OSError:
+        raise ConnectionError(port)
+    with con, contextlib.suppress(OSError, ValueError):
+        con.sendall(f"GET {path} HTTP/1.0\r\nHost: 127.0.0.1:{port}\r\n\r\n".encode("ascii"))
+        while len(got) < 16 * 1024 * 1024 and time.monotonic() < end:
+            con.settimeout(max(0.05, end - time.monotonic()))
+            piece = con.recv(65536)
+            if not piece:
+                return json.loads(got.partition(b"\r\n\r\n")[2].decode("utf-8"))
+            got += piece
+    return None
+
+
+def knock(port, plan, wait=3.0):
+    """그 포트에 말을 걸어 본다 → (받는 것이 있나, 이 계획을 연 작업판이면 그 프로그램 판 · 아니면 None).
+    0.0.0.0 으로 연 다른 프로그램은 포트를 잡아 봐도 드러나지 않아서 먼저 말을 걸어 본다."""
+    try:
+        for path in ("/api/who", "/api/state"):                      # 앞의 주소가 없던 판도 알아본다
+            got = ask(port, path, wait)
+            if isinstance(got, dict) and "자료 파일" in got:
+                return True, str(got.get("프로그램 판") or "") if got["자료 파일"] == str(plan) else None
+            if not isinstance(got, dict):                            # 작업판의 답이 아니다
+                break
+        return True, None
+    except ConnectionError:
+        return False, None
+
+
+OLDER = 3                                              # 켜져 있던 것이 고치기 전의 작업판이라는 끝값 — 실행 파일이 창을 닫지 않고 알림을 보여 준다
+
+
+def serve(port=9410, open_browser=True, fixed=False):
+    """화면을 연다. 이 계획을 연 작업판이 이미 켜져 있으면 브라우저만 연다(0, 고치기 전의 것이면 OLDER). 다른 것이 그 포트를 쓰고 있으면 빈 포트로 연다(fixed 면 멈춘다)."""
+    import webbrowser
+    ctx = prepare()
+    plan, note = ctx.store.plan, ctx.store.dir / "켜진 곳.json"      # 빈 포트로 열었을 때 다음에 찾아갈 자리
+    was = st.read_json(note, {})
+    was = was.get("포트") if isinstance(was, dict) else None
+
+    def there(n):
+        """n 에 이 계획의 작업판이 켜져 있으면 알리고 연다 → (받는 것이 있나, 끝값. 켜져 있지 않으면 None)"""
+        taken, running = knock(n, plan)
+        if running is None:
+            return taken, None
+        url = f"http://127.0.0.1:{n}/"
+        print(f"이미 켜져 있다: {url}" + ("" if running == CODE else "\n  켜져 있는 것은 고치기 전의 작업판이다 — 그 창을 닫고 다시 켜면 새것으로 열린다"), flush=True)
+        if open_browser:
+            webbrowser.open(url)
+        return taken, 0 if running == CODE else OLDER
+
+    taken, done = there(port)
+    if done is None and not fixed and isinstance(was, int) and 0 < was < 65536 and was != port:
+        done = there(was)[1]
+    if done is not None:
+        return done
+    try:
+        if taken:
+            raise OSError(port)
+        httpd = listen(ctx, port)
+    except OSError:
+        done = None if taken else there(port)[1]                     # 묻고 여는 사이에 켜졌다(두 번 눌렀을 때)
+        if done is not None:
+            return done
+        if fixed:
+            raise Wrong(f"{port} 포트를 다른 프로그램이 쓰고 있다. --port 로 다른 번호를 준다")
+        httpd = listen(ctx, 0)
     url = f"http://127.0.0.1:{ctx.port}/"
-    print(f"AX 계획 작업판: {url}\n  자료 {ctx.store.plan}\n  끝내려면 Ctrl+C", flush=True)
+    with contextlib.suppress(OSError, Wrong):
+        st.write_text(note, json.dumps({"포트": ctx.port, "때": st.stamp()}, ensure_ascii=False))
+    print(f"AX 계획 작업판: {url}\n  자료 {plan}\n  끝내려면 이 창을 닫거나 Ctrl+C 를 누른다", flush=True)
     if open_browser:
-        import webbrowser
         threading.Timer(0.6, lambda: webbrowser.open(url)).start()
     try:
         httpd.serve_forever()
@@ -299,4 +397,6 @@ def serve(port=9410, open_browser=True):
         pass
     finally:
         httpd.server_close()
+        with contextlib.suppress(OSError):
+            note.unlink()
     return 0

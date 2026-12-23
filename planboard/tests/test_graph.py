@@ -89,6 +89,16 @@ class Cycles(PlanCase):
         found = [i for i in suggest.Box(self.store).all(after) if i["규칙"] == "돌고 도는 연결" and set(i["대상"]) == {gear, task}]
         self.assertEqual([(i["세기"], i["상태"]) for i in found], [(2, "열림")])
 
+    def test_only_waiting_makes_a_loop(self):
+        """참고로 이어 둔 것은 기다림이 아니다. 닿는 곳에는 들어가지만 돌고 도는 연결로 치지 않는다."""
+        a, b = self.add_gear("서로 참고하는 첫째"), self.add_gear("서로 참고하는 둘째")
+        self.store.apply([{"일": "이음", "앞": a, "뒤": b, "뜻": "참고"}, {"일": "이음", "앞": b, "뒤": a, "뜻": "관련"}], "시험")
+        data = self.store.data()
+        self.assertEqual([loop for loop in graph.cycles(data) if a in loop], [])
+        self.assertEqual((graph.reach(data, [a])[b], graph.reach(data, [b])[a]), (1, 1))
+        self.store.apply([{"일": "이음", "앞": a, "뒤": b}, {"일": "이음", "앞": b, "뒤": a}], "시험")        # 뜻을 비우면 기다림
+        self.assertEqual([set(loop) for loop in graph.cycles(self.store.data()) if a in loop], [{a, b}])
+
     def test_link_to_itself_is_refused(self):
         gear = self.some("갖출 것")
         with self.assertRaisesRegex(Wrong, "자기 자신과는 잇지 않는다"):

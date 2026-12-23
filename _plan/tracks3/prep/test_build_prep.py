@@ -80,6 +80,8 @@ class Flags(unittest.TestCase):
         self.assertEqual(bp.ask_by(self.row()), datetime.date(2026, 12, 28))
         self.assertIsNone(bp.ask_by(self.row(**{"걸리는 주": ""})))
         self.assertIsNone(bp.ask_by({"상태": "모름"}))
+        self.assertEqual(bp.ask_by(self.row(**{"걸리는 주": 99999999})), datetime.date.min)       # 셀 수 없이 많은 주 — 멈추지 않고 이미 늦은 것으로
+        self.assertEqual(bp.flag(self.row(**{"걸리는 주": 99999999}), NOW)[0], 3)
 
     def test_soon(self):
         self.assertEqual(bp.flag(self.row(), NOW), (1, "7일 안에 시작"))
@@ -174,6 +176,15 @@ class Check(unittest.TestCase):
         self.wrong(lambda d: d["이을 것"]["선"][0].update({"뒤": "칸-9"}), "뒤 '칸-9'가 '칸'의 번호에 없다")
         self.wrong(lambda d: d["이을 것"]["선"][0].update({"뒤": "칸-1"}), "앞과 뒤가 같은 칸")
         self.wrong(lambda d: d["이을 것"]["칸"][0].update({"행": "0"}), "'행'은 0부터 세는 정수")
+
+    def test_endless_picture_is_refused(self):
+        for a, b in (("그림 시작", "그림 끝"), ("작업 시작", "작업 끝")):
+            d = sample()
+            d["문서"].update({a: "2026-11", b: "2046-12"})
+            bp.check(d)
+            d["문서"][b] = "9999-12"
+            with self.assertRaisesRegex(bp.Wrong, "20년을 넘는다"):
+                bp.check(d)
 
     def test_all_mistakes_come_at_once(self):
         def change(d):

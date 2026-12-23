@@ -27,7 +27,8 @@ class Wrong(Exception):
 
 
 def many(x):
-    return [x] if isinstance(x, str) else list(x or [])
+    """낱값이든 목록이든 목록으로(파일에 손으로 적은 수·참 거짓도 낱값으로 본다)"""
+    return [x] if isinstance(x, (str, int, float)) and x is not False and x != 0 else list(x or [])
 
 
 def day(text, where=""):
@@ -41,7 +42,7 @@ def day(text, where=""):
         if len(parts) == 2:
             y, m = int(parts[0]), int(parts[1])
             return datetime.date(y, m, calendar.monthrange(y, m)[1]), True
-    except ValueError:
+    except (ValueError, OverflowError):
         pass
     raise Wrong(f"{where + ': ' if where else ''}날짜 '{text}'를 읽지 못했다. 2027-01-15, 또는 달만 2027-01 로 적는다")
 
@@ -51,8 +52,8 @@ def iso(d):
 
 
 # 칸 = (열쇠, 화면 이름, 꼴, 고를 것)   꼴: 글 · 긴글 · 날 · 달 · 수 · 고름 · 여럿 · 담당 · 칸 · 표
-def _f(key, kind="글", options=None, label=None, need=False):
-    return {"열쇠": key, "이름": label or key, "꼴": kind, "고를 것": list(options or []), "꼭": need}
+def _f(key, kind="글", options=None, label=None, need=False, one=False):
+    return {"열쇠": key, "이름": label or key, "꼴": kind, "고를 것": list(options or []), "꼭": need, **({"하나": True} if one else {})}      # 하나 = 담당을 한 곳만 고른다
 
 
 KINDS = {
@@ -102,7 +103,7 @@ KINDS = {
     "이음": {"줄": "이음", "머리": "이음", "이름 칸": None, "상태 말": None, "연결 칸": None, "칸": [
         _f("뜻"), _f("메모", "긴글")], "차례": ["번호", "앞", "뒤", "뜻", "메모"]},
     "문서": {"줄": "문서", "머리": None, "이름 칸": "제목", "상태 말": None, "연결 칸": None, "칸": [
-        _f("제목", need=True), _f("한 줄", need=True), _f("설명", "긴글", need=True), _f("보내는 쪽", "담당", label="요청서를 보내는 쪽"),
+        _f("제목", need=True), _f("한 줄", need=True), _f("설명", "긴글", need=True), _f("보내는 쪽", "담당", label="요청서를 보내는 쪽", one=True),
         _f("그림 시작", "달", need=True), _f("그림 끝", "달", need=True), _f("작업 시작", "달", need=True), _f("작업 끝", "달", need=True),
         _f("이번 2주 설명", "긴글", need=True), _f("자리 설명", "긴글", need=True), _f("길", "표", ["앞", "뒤", "무엇"], "자리 사이의 길", True),
         _f("이을 것 설명", "긴글", need=True), _f("갖출 것 설명", "긴글", need=True), _f("일정 설명", "긴글", need=True),
@@ -113,7 +114,7 @@ NEEDS = ("이을 곳", "마일스톤", "작업")            # '필요'(기다리
 NEEDABLE = ("갖출 것", "정할 것", "자리")           # '필요'에 넣을 수 있는 종류
 FOLLOWABLE = ("갖출 것", "자리")                   # 정할 것의 '딸린 것'에 넣을 수 있는 종류
 LINK_KEYS = ("필요", "딸린 것")
-_ID = re.compile(r"^(.*)-(\d+)$")
+_ID = re.compile(r"(.*)-([0-9]+)")
 
 
 def rows(data, kind):
@@ -194,7 +195,7 @@ def next_id(data, head, taken=()):
     used = set(index(data)) | set(taken)
     n = 0
     for no in used:
-        m = _ID.match(str(no))
+        m = _ID.fullmatch(str(no))
         if m and m.group(1) == head:
             n = max(n, int(m.group(2)))
     return f"{head}-{n + 1}"
@@ -203,7 +204,7 @@ def next_id(data, head, taken=()):
 def head_of(kind, values):
     if kind == "갖출 것":
         group = values.get("묶음")
-        if group not in GROUP_HEAD:
+        if not isinstance(group, str) or group not in GROUP_HEAD:
             raise Wrong(f"묶음 '{group}'는 {' · '.join(GROUPS)} 가운데 하나여야 한다")
         return GROUP_HEAD[group]
     return KINDS[kind]["머리"]
@@ -236,6 +237,39 @@ def fill_ids(data):
             data["이번 2주"][i] = {"번호": next_id(data, "주"), **row}
             changed = True
     return changed
+
+
+def shape_check(data):
+    """줄이 목록이 아니거나 번호·담당이 글이 아니면 화면이 열리지 않는다. 다른 검사보다 먼저 본다."""
+    bad = []
+    parts = [(kind, data.get(KINDS[kind]["줄"])) for kind in KINDS if kind not in ("문서", "담당", "이을 곳", "칸")]
+    inner = data.get("이을 것")
+    if isinstance(inner, dict):
+        parts += [("이을 것의 칸", inner.get("칸")), ("이을 것의 선", inner.get("선"))]
+    elif inner is not None:
+        bad.append("'이을 것'은 '칸'과 '선'의 묶음({ })이어야 한다")
+    for name, got in parts:
+        if got is None:
+            continue
+        if not isinstance(got, list) or any(not isinstance(row, dict) for row in got):
+            bad.append(f"'{name}'은(는) 줄({{ }})의 목록([ ])이어야 한다")
+            continue
+        for i, row in enumerate(got, 1):
+            if row.get("번호") is not None and not isinstance(row["번호"], str):
+                bad.append(f"{name} {i}번째: '번호'는 글이어야 한다(따옴표 안에 적는다)")
+            for key in LINK_KEYS:
+                if row.get(key) and not isinstance(row[key], list):
+                    bad.append(f"{name} {i}번째: '{key}'는 번호의 목록([ ])이어야 한다")
+            for key in ("누가", "누구에게", "챙길 사람"):
+                who = row.get(key)
+                if who is not None and not isinstance(who, str) and not (isinstance(who, list) and all(isinstance(w, str) for w in who)):
+                    bad.append(f"{name} {i}번째: '{key}'는 담당의 줄임말(글)이거나 그 목록이어야 한다")
+    who = data.get("담당")
+    for key, row in who.items() if isinstance(who, dict) else ():
+        if isinstance(row, dict) and row.get("역할") is not None and not isinstance(row["역할"], str):
+            bad.append(f"담당 '{key}': '역할'은 글이어야 한다(따옴표 안에 적는다)")
+    if bad:
+        raise Wrong("\n".join(bad))
 
 
 def extra_check(data):

@@ -28,7 +28,7 @@ INSTRUCTIONS = ("AX 계획 작업판 — 세 갈래(가상설계·가상검정·
 TEXT_MAX = 14000
 _S, _B, _I = {"type": "string"}, {"type": "boolean"}, {"type": "integer"}
 _OPS = {"type": "array", "items": {"type": "object"}, "description": (
-    "고칠 일 목록. 하나씩: {\"일\":\"고침\",\"번호\":\"장비-1\",\"칸\":{\"상태\":\"진행 중\"}} · {\"일\":\"더함\",\"종류\":\"작업\",\"칸\":{…}} · "
+    "고칠 일 목록. 하나씩: {\"일\":\"고침\",\"번호\":\"장비-1\",\"칸\":{\"상태\":\"진행 중\"}}(지금 글 뒤에 잇기만 하려면 '칸' 대신 '덧붙임':{\"메모\":\"…\"}) · {\"일\":\"더함\",\"종류\":\"작업\",\"칸\":{…}} · "
     "{\"일\":\"지움\",\"번호\":…} · {\"일\":\"이음\",\"앞\":먼저 있어야 하는 것,\"뒤\":그것을 기다리는 것,\"뜻\":(자유 이음일 때)} · {\"일\":\"끊음\",\"앞\":…,\"뒤\":…}. "
     "같은 목록에서 방금 더한 줄은 '@1'(첫째로 더한 것)처럼 가리킨다.")}
 _RO = {"readOnlyHint": True, "openWorldHint": False}
@@ -221,7 +221,12 @@ class McpServer:
                 "걸린 제안": [{"열쇠": i["열쇠"], "글": i["글"]} for i in self.box.all(data) if a["id"] in (i.get("대상") or [])]}
 
     def _t_plan_impact(self, a):
-        return graph.impact(self.store.data(), [str(x) for x in model.many(a["ids"])])
+        data, ids = self.store.data(), [str(x) for x in model.many(a["ids"])]
+        idx = model.index(data)
+        lost = [n for n in ids if n not in idx]
+        if lost:
+            raise Wrong(f"번호가 자료에 없다: {', '.join(lost)}(plan_find 로 찾는다)")
+        return graph.impact(data, ids)
 
     def _t_plan_suggestions(self, a):
         return {"제안": [{k: v for k, v in i.items() if k not in ("누름",)} for i in self.box.all(closed=bool(a.get("closed")))]}

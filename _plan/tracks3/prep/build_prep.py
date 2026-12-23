@@ -9,6 +9,7 @@
 환경 변수: PREP_DATA(자료 파일) · PREP_OUT(나올 문서) · PREP_ASKS(요청서 폴더) · PREP_TODAY(오늘 날짜, 2026-12-21 꼴. 없으면 실제 오늘)
 """
 import calendar
+import contextlib
 import datetime
 import html
 import json
@@ -61,7 +62,7 @@ def day(text, where=""):
         if len(parts) == 2:
             y, m = int(parts[0]), int(parts[1])
             return datetime.date(y, m, calendar.monthrange(y, m)[1]), True
-    except ValueError:
+    except (ValueError, OverflowError):
         pass
     raise Wrong(f"{where}: 날짜 '{text}'를 읽을 수 없다. 2027-01-15 또는 2027-03(달만) 꼴로 적는다")
 
@@ -162,6 +163,11 @@ def check(data):
         if text and len(text.split("-")) != 2:
             bad.append(f"문서 '{key}': 달만 2026-11 꼴로 적는다")
         dates(data["문서"], "문서", (key,))
+    for a, b in (("그림 시작", "그림 끝"), ("작업 시작", "작업 끝")):       # 달마다 눈금을 그리므로 끝없이 길면 만들지 못한다
+        with contextlib.suppress(Wrong):
+            x, y = day(data["문서"].get(a)), day(data["문서"].get(b))
+            if x and y and y[0].year - x[0].year > 20:
+                bad.append(f"문서: '{a}'에서 '{b}'까지가 20년을 넘는다")
     for i, row in enumerate(data["문서"].get("길") or [], 1):
         need(row, f"문서의 길 {i}번째", ("앞", "뒤", "무엇"))
     for i, row in enumerate(data["자리"], 1):
@@ -181,7 +187,7 @@ def check(data):
         person(row, where, "챙길 사람")
         dates(row, where, ("시작한 날", "필요한 날", "마지막 날"))
         weeks = row.get("걸리는 주")
-        if weeks not in ("", None) and (isinstance(weeks, bool) or not isinstance(weeks, (int, float)) or weeks < 0):
+        if weeks not in ("", None) and (isinstance(weeks, bool) or not isinstance(weeks, (int, float)) or not 0 <= weeks < float("inf")):
             bad.append(f"{where}: '걸리는 주'는 0 이상의 숫자여야 한다(따옴표 없이)")
         if row.get("상태") == "진행 중" and not row.get("시작한 날"):
             bad.append(f"{where}: 상태가 '진행 중'이면 '시작한 날'(요청했거나 만들기 시작한 날)을 적는다")
@@ -276,7 +282,10 @@ def ask_by(row):
     need, weeks = day(row.get("필요한 날")), row.get("걸리는 주")
     if not need or weeks in ("", None):
         return None
-    return need[0] - datetime.timedelta(days=round(weeks * 7))
+    try:
+        return need[0] - datetime.timedelta(days=round(weeks * 7))
+    except OverflowError:                                       # 셀 수 없이 많은 주를 적었다 — 이미 늦은 것으로 본다
+        return datetime.date.min
 
 
 def flag(row, now):
@@ -1000,7 +1009,7 @@ def asks(data, now, folder=None, kept=None):
             if kept is not None:
                 kept.append(path)
             continue
-        path.write_text("\n".join(out) + "\n", encoding="utf-8", newline="\n")
+        path.write_bytes(("\n".join(out) + "\n").encode("utf-8"))          # write_text 의 newline 은 파이썬 3.10 부터 있다
         made.append(path)
     for old in folder.glob("*.md"):
         if old not in made and generated(old):
